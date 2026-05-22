@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>仙逆 · 认知天道</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-dark: #0a0a0f;
+  --bg-card: #12121a;
+  --bg-input: #1a1a28;
+  --gold: #c9a44e;
+  --gold-dim: #8a6d2b;
+  --red: #8b2020;
+  --red-dim: #5a1515;
+  --text: #d4c8b0;
+  --text-dim: #7a7060;
+  --user-bg: #1e1e30;
+  --wanglin-bg: #141420;
+  --border: #2a2a3a;
+}
+
+body {
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+  background: var(--bg-dark);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ========== 背景粒子 ========== */
+#particles {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 0;
+}
+
+/* ========== 顶部导航 ========== */
+.header {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 24px;
+  background: linear-gradient(180deg, rgba(20,20,32,0.95), rgba(10,10,15,0.9));
+  border-bottom: 1px solid var(--gold-dim);
+}
+.header h1 {
+  font-size: 20px; color: var(--gold);
+  text-shadow: 0 0 10px rgba(201,164,78,0.3);
+  letter-spacing: 4px;
+}
+.header-buttons { display: flex; gap: 8px; }
+.header-buttons button {
+  background: transparent; border: 1px solid var(--gold-dim);
+  color: var(--gold); padding: 6px 16px; cursor: pointer;
+  font-family: inherit; font-size: 13px; transition: all 0.3s;
+}
+.header-buttons button:hover {
+  background: var(--gold-dim); color: #fff;
+}
+
+/* ========== 主布局 ========== */
+.main {
+  position: relative; z-index: 10;
+  display: flex; height: calc(100vh - 52px);
+}
+
+/* ========== 聊天区 ========== */
+.chat-area {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0;
+}
+
+.messages {
+  flex: 1; overflow-y: auto; padding: 20px;
+  scroll-behavior: smooth;
+}
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-track { background: transparent; }
+.messages::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+/* 消息气泡 */
+.msg {
+  display: flex; margin-bottom: 16px;
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+
+.msg.user { justify-content: flex-end; }
+.msg.wanglin { justify-content: flex-start; }
+
+.bubble {
+  max-width: 70%; padding: 12px 16px;
+  border-radius: 4px; line-height: 1.7; font-size: 14px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.msg.user .bubble {
+  background: var(--user-bg); border: 1px solid #333350;
+  color: var(--text);
+}
+.msg.wanglin .bubble {
+  background: var(--wanglin-bg);
+  border: 1px solid var(--gold-dim);
+  border-left: 2px solid var(--gold);
+  color: var(--text);
+}
+.msg.wanglin .bubble .label {
+  color: var(--gold); font-size: 11px; margin-bottom: 4px;
+  letter-spacing: 2px;
+}
+
+/* 分析浮层 */
+.analysis {
+  max-width: 70%; margin: -8px 0 16px 0;
+  padding: 8px 14px; background: rgba(26,26,40,0.8);
+  border: 1px dashed var(--border); border-radius: 4px;
+  font-size: 12px; color: var(--text-dim);
+}
+.analysis .tag {
+  display: inline-block; padding: 1px 8px; margin: 2px 4px;
+  background: var(--red-dim); color: var(--gold);
+  border-radius: 2px; font-size: 11px;
+}
+
+/* 事件通知 */
+.event-toast {
+  margin: 8px 0; padding: 10px 16px;
+  background: linear-gradient(90deg, var(--red-dim), transparent);
+  border-left: 3px solid var(--red);
+  font-size: 13px; color: #e0a0a0;
+  animation: fadeIn 0.5s ease;
+}
+
+/* 加载动画 */
+.loading {
+  display: flex; align-items: center; gap: 6px;
+  padding: 12px 16px; color: var(--gold-dim); font-size: 13px;
+}
+.loading .dots span {
+  animation: blink 1.4s infinite both; font-size: 18px;
+}
+.loading .dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading .dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+/* ========== 输入区 ========== */
+.input-area {
+  padding: 12px 20px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  display: flex; gap: 10px;
+}
+.input-area input {
+  flex: 1; background: var(--bg-input); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 16px; font-size: 14px;
+  font-family: inherit; outline: none; transition: border-color 0.3s;
+}
+.input-area input:focus { border-color: var(--gold-dim); }
+.input-area input::placeholder { color: var(--text-dim); }
+.input-area button {
+  background: var(--gold-dim); border: none; color: #fff;
+  padding: 10px 24px; cursor: pointer; font-family: inherit;
+  font-size: 14px; transition: all 0.3s;
+}
+.input-area button:hover { background: var(--gold); color: var(--bg-dark); }
+.input-area button:disabled { opacity: 0.4; cursor: default; }
+
+/* ========== 侧面板 ========== */
+.side-panel {
+  width: 340px; background: var(--bg-card);
+  border-left: 1px solid var(--border);
+  overflow-y: auto; padding: 20px;
+  transition: transform 0.3s ease;
+}
+.side-panel.hidden { transform: translateX(100%); width: 0; padding: 0; border: none; overflow: hidden; }
+.side-panel::-webkit-scrollbar { width: 3px; }
+.side-panel::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+.panel-section { margin-bottom: 24px; }
+.panel-section h3 {
+  font-size: 14px; color: var(--gold); margin-bottom: 10px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  letter-spacing: 2px;
+}
+.panel-row {
+  display: flex; justify-content: space-between;
+  padding: 4px 0; font-size: 13px;
+}
+.panel-row .label { color: var(--text-dim); }
+.panel-row .value { color: var(--text); }
+
+.progress-bar {
+  width: 100%; height: 6px; background: var(--bg-input);
+  border-radius: 3px; margin-top: 4px; overflow: hidden;
+}
+.progress-bar .fill {
+  height: 100%; border-radius: 3px; transition: width 0.5s ease;
+}
+.progress-bar .fill.red { background: linear-gradient(90deg, var(--red), #c0392b); }
+.progress-bar .fill.gold { background: linear-gradient(90deg, var(--gold-dim), var(--gold)); }
+
+/* 图谱节点 */
+.graph-nodes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.graph-node {
+  padding: 2px 10px; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 3px; font-size: 12px; color: var(--text-dim);
+}
+
+/* 欢迎消息 */
+.welcome {
+  text-align: center; padding: 60px 20px; color: var(--text-dim);
+}
+.welcome h2 { color: var(--gold); font-size: 22px; margin-bottom: 12px; letter-spacing: 4px; }
+.welcome p { font-size: 14px; line-height: 2; }
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .side-panel { position: fixed; right: 0; top: 52px; bottom: 0; z-index: 100; }
+  .side-panel.hidden { transform: translateX(100%); }
+  .bubble { max-width: 85%; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="header">
+  <h1>仙逆 · 认知天道</h1>
+  <div class="header-buttons">
+    <button onclick="togglePanel('status')">世界状态</button>
+    <button onclick="togglePanel('persona')">王林人格</button>
+    <button onclick="togglePanel('graph')">关系图谱</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="welcome">
+        <h2>问天道</h2>
+        <p>你可问《仙逆》之事，亦可问人间之事。<br>吾虽为修仙之人，亦能以道心观世间百态。</p>
+        <p style="margin-top:16px; font-size:12px; color:#555;">
+          试试：王林是谁 ｜ 王林和李慕婉什么关系 ｜ 工作压力好大怎么办 ｜ 闭关
+        </p>
+      </div>
+    </div>
+    <div class="input-area">
+      <input type="text" id="userInput" placeholder="请输入你的问题..." autocomplete="off">
+      <button id="sendBtn" onclick="sendMessage()">发送</button>
+    </div>
+  </div>
+
+  <div class="side-panel hidden" id="sidePanel">
+    <div id="panelContent"></div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let userId = 'player_' + Math.random().toString(36).substr(2, 6);
+let isWaiting = false;
+
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+
+inputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+// ========== 发送消息 ==========
+async function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text || isWaiting) return;
+
+  isWaiting = true;
+  sendBtn.disabled = true;
+  inputEl.value = '';
+
+  // 移除欢迎消息
+  const welcome = messagesEl.querySelector('.welcome');
+  if (welcome) welcome.remove();
+
+  // 用户消息
+  appendMsg('user', text);
+
+  // 加载动画
+  const loadingEl = showLoading();
+
+  try {
+    const res = await fetch(API + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId, message: text })
+    });
+    const data = await res.json();
+
+    loadingEl.remove();
+
+    // 王林回答（打字效果）
+    await typeMsg('wanglin', data.answer);
+
+    // 分析面板
+    if (data.is_reality && data.mapped_concepts.length > 0) {
+      appendAnalysis(data);
+    }
+
+    // 事件通知
+    if (data.events && data.events.length > 0) {
+      data.events.forEach(ev => appendEvent(ev.message));
+    }
+
+    // 情绪信息
+    if (data.emotion && data.emotion.favorability !== undefined) {
+      appendAnalysis({
+        tags: [
+          `情绪: ${data.emotion.mood}`,
+          `好感度: ${data.emotion.favorability}`,
+          `关系: ${data.emotion.relationship}`
+        ]
+      });
+    }
+
+  } catch (err) {
+    loadingEl.remove();
+    appendMsg('wanglin', '（天道有碍）连接失败，请稍后再试。');
+  }
+
+  isWaiting = false;
+  sendBtn.disabled = false;
+  inputEl.focus();
+}
+
+// ========== 消息气泡 ==========
+function appendMsg(type, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + type;
+  const label = type === 'wanglin' ? '<div class="label">王 林</div>' : '';
+  div.innerHTML = `<div class="bubble">${label}${escapeHtml(text)}</div>`;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
+}
+
+async function typeMsg(type, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + type;
+  const label = type === 'wanglin' ? '<div class="label">王 林</div>' : '';
+  const bubbleHtml = `<div class="bubble">${label}<span class="typed"></span><span class="cursor" style="color:var(--gold)">|</span></div>`;
+  div.innerHTML = bubbleHtml;
+  messagesEl.appendChild(div);
+
+  const span = div.querySelector('.typed');
+  const cursor = div.querySelector('.cursor');
+
+  for (let i = 0; i < text.length; i++) {
+    span.textContent += text[i];
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    await sleep(20);
+  }
+  cursor.style.display = 'none';
+}
+
+function appendAnalysis(data) {
+  const div = document.createElement('div');
+  div.className = 'analysis';
+  let html = '';
+  if (data.tags) {
+    html = data.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+  }
+  if (data.is_reality) {
+    html += data.mapped_concepts.map(c =>
+      `<span class="tag">${escapeHtml(c.reality)} → ${escapeHtml(c.cultivation)}</span>`
+    ).join('');
+  }
+  if (data.intent) {
+    html = `<span class="tag">意图: ${data.intent}</span>` + html;
+  }
+  if (html) div.innerHTML = html;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function appendEvent(text) {
+  const div = document.createElement('div');
+  div.className = 'event-toast';
+  div.textContent = '【世界事件】' + text;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function showLoading() {
+  const div = document.createElement('div');
+  div.className = 'loading';
+  div.innerHTML = '<span>天道推演中</span><div class="dots"><span>.</span><span>.</span><span>.</span></div>';
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ========== 侧面板 ==========
+let currentPanel = '';
+function togglePanel(type) {
+  const panel = document.getElementById('sidePanel');
+  const content = document.getElementById('panelContent');
+
+  if (currentPanel === type) {
+    panel.classList.add('hidden');
+    currentPanel = '';
+    return;
+  }
+
+  currentPanel = type;
+  panel.classList.remove('hidden');
+
+  if (type === 'status') loadStatusPanel(content);
+  else if (type === 'persona') loadPersonaPanel(content);
+  else if (type === 'graph') loadGraphPanel(content);
+}
+
+async function loadStatusPanel(el) {
+  el.innerHTML = '<div class="loading"><span>加载中...</span></div>';
+  try {
+    const res = await fetch(API + '/api/status?user_id=' + userId);
+    const data = await res.json();
+    const ws = data.world_state;
+    const up = data.user_profile;
+
+    el.innerHTML = `
+      <div class="panel-section">
+        <h3>世界状态</h3>
+        <div class="panel-row"><span class="label">时代</span><span class="value">${ws.current_era}</span></div>
+        <div class="panel-row"><span class="label">灵气浓度</span><span class="value">${ws.spiritual_density}%</span></div>
+        <div class="panel-row"><span class="label">天道规则</span><span class="value">${ws.heavenly_rule}</span></div>
+        <div class="panel-row"><span class="label">世界稳定度</span><span class="value">${ws.world_stability}%</span></div>
+        <div class="panel-row"><span class="label">重大事件</span><span class="value">${ws.major_events.join('、')}</span></div>
+      </div>
+      <div class="panel-section">
+        <h3>你的状态</h3>
+        <div class="panel-row"><span class="label">境界</span><span class="value">${up.realm}</span></div>
+        <div class="panel-row"><span class="label">灵根</span><span class="value">${up.spirit_root}</span></div>
+        <div class="panel-row"><span class="label">战力</span><span class="value">${up.combat_power}</span></div>
+        <div class="panel-row"><span class="label">道心</span><span class="value">${up.dao_heart}</span></div>
+        <div class="panel-row"><span class="label">因果</span><span class="value">${up.karma}</span></div>
+        <div class="panel-row"><span class="label">宗门</span><span class="value">${up.faction}</span></div>
+        <div class="panel-row"><span class="label">位置</span><span class="value">${up.current_location}</span></div>
+      </div>
+    `;
+  } catch { el.innerHTML = '<p style="color:var(--text-dim)">加载失败</p>'; }
+}
+
+async function loadPersonaPanel(el) {
+  el.innerHTML = '<div class="loading"><span>推演中...</span></div>';
+  try {
+    const res = await fetch(API + '/api/persona?user_id=' + userId);
+    const data = await res.json();
+    const ps = data.persona_state;
+    const tr = data.traits || {};
+
+    const favPct = Math.max(0, (ps.user_favorability + 100) / 2);
+    const trustPct = ps.user_trust;
+
+    el.innerHTML = `
+      <div class="panel-section">
+        <h3>王林人格</h3>
+        <div class="panel-row"><span class="label">与你的关系</span><span class="value">${ps.user_relationship}</span></div>
+        <div class="panel-row"><span class="label">好感度</span><span class="value">${ps.user_favorability}</span></div>
+        <div class="progress-bar"><div class="fill gold" style="width:${favPct}%"></div></div>
+        <div class="panel-row" style="margin-top:8px"><span class="label">信任度</span><span class="value">${ps.user_trust}</span></div>
+        <div class="progress-bar"><div class="fill gold" style="width:${trustPct}%"></div></div>
+        <div class="panel-row" style="margin-top:8px"><span class="label">当前情绪</span><span class="value">${ps.current_mood} (${ps.mood_intensity}%)</span></div>
+        <div class="panel-row"><span class="label">对话深度</span><span class="value">${ps.conversation_depth}</span></div>
+      </div>
+      <div class="panel-section">
+        <h3>核心性格</h3>
+        <div class="panel-row"><span class="label">冷漠</span><span class="value">${tr.coldness || 0}</span></div>
+        <div class="panel-row"><span class="label">执念</span><span class="value">${tr.determination || 0}</span></div>
+        <div class="panel-row"><span class="label">护短</span><span class="value">${tr.protectiveness || 0}</span></div>
+        <div class="panel-row"><span class="label">杀伐</span><span class="value">${tr.ruthlessness || 0}</span></div>
+        <div class="panel-row"><span class="label">信任门槛</span><span class="value">${tr.trust_threshold || 0}</span></div>
+      </div>
+      <div class="panel-section">
+        <h3>最近记忆</h3>
+        ${ps.recent_memories && ps.recent_memories.length > 0
+          ? ps.recent_memories.map(m => `<div class="panel-row"><span class="value">${escapeHtml(m)}</span></div>`).join('')
+          : '<div class="panel-row"><span class="value" style="color:var(--text-dim)">暂无记忆</span></div>'
+        }
+      </div>
+    `;
+  } catch { el.innerHTML = '<p style="color:var(--text-dim)">加载失败</p>'; }
+}
+
+async function loadGraphPanel(el) {
+  el.innerHTML = '<div class="loading"><span>推演中...</span></div>';
+  try {
+    const res = await fetch(API + '/api/graph/stats');
+    const stats = await res.json();
+
+    el.innerHTML = `
+      <div class="panel-section">
+        <h3>图谱统计</h3>
+        <div class="panel-row"><span class="label">角色总数</span><span class="value">${stats.total_characters || 0}</span></div>
+        <div class="panel-row"><span class="label">关系总数</span><span class="value">${stats.total_relationships || 0}</span></div>
+        <div class="panel-row"><span class="label">关系类型</span><span class="value">${Object.keys(stats.relation_types || {}).length}</span></div>
+      </div>
+      <div class="panel-section">
+        <h3>王林的关系</h3>
+        <div class="graph-nodes" id="graphNodes"></div>
+      </div>
+      <div class="panel-section">
+        <h3>查询关系</h3>
+        <div style="display:flex;gap:6px">
+          <input id="graphA" placeholder="角色A" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:6px 10px;font-family:inherit;font-size:13px;outline:none">
+          <input id="graphB" placeholder="角色B" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:6px 10px;font-family:inherit;font-size:13px;outline:none">
+          <button onclick="queryGraph()" style="background:var(--gold-dim);border:none;color:#fff;padding:6px 12px;cursor:pointer;font-family:inherit;font-size:13px">查</button>
+        </div>
+        <div id="graphResult" style="margin-top:8px;font-size:12px;color:var(--text-dim)"></div>
+      </div>
+    `;
+
+    // 加载王林邻居
+    const nRes = await fetch(API + '/api/graph/neighbors?name=王林&depth=1');
+    const neighbors = await nRes.json();
+    const nodesEl = document.getElementById('graphNodes');
+    if (nodesEl && neighbors.neighbors) {
+      nodesEl.innerHTML = neighbors.neighbors.map(n =>
+        `<span class="graph-node" title="${n.relation}">${n.name}</span>`
+      ).join('');
+    }
+  } catch { el.innerHTML = '<p style="color:var(--text-dim)">加载失败</p>'; }
+}
+
+async function queryGraph() {
+  const a = document.getElementById('graphA').value.trim();
+  const b = document.getElementById('graphB').value.trim();
+  if (!a || !b) return;
+  const res = document.getElementById('graphResult');
+  res.textContent = '查询中...';
+  try {
+    const r = await fetch(API + `/api/graph/relationship?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+    const data = await r.json();
+    if (data.found) {
+      if (data.direct) {
+        res.innerHTML = `<span style="color:var(--gold)">${a}</span> 与 <span style="color:var(--gold)">${b}</span>：${data.relation}（羁绊 ${data.weight}）`;
+      } else {
+        res.innerHTML = `<span style="color:var(--gold)">${data.path.join(' → ')}</span><br>${data.hops}跳路径`;
+      }
+    } else {
+      res.textContent = '未找到直接关系';
+    }
+  } catch { res.textContent = '查询失败'; }
+}
+
+// ========== 背景粒子 ==========
+(function initParticles() {
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < 50; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -Math.random() * 0.5 - 0.1,
+      size: Math.random() * 2 + 0.5,
+      alpha: Math.random() * 0.4 + 0.1,
+      color: Math.random() > 0.7 ? '#c9a44e' : '#8a6d2b',
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y < -10) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
+      if (p.x < -10) p.x = canvas.width + 10;
+      if (p.x > canvas.width + 10) p.x = -10;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
