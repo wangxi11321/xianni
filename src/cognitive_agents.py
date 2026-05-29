@@ -369,5 +369,5 @@ class MemoryAgent:
             recent = state.key_memories[-(keep - len(core)):]
             state.key_memories = core + recent
             state.memory_count = len(state.key_memories)
-            from persona_core import PersonaCore
+            from src.persona_core import PersonaCore
             self.persona_core._save_persona(user_id, state)

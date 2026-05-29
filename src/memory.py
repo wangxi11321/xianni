@@ -272,6 +272,7 @@ class SemanticMemory:
 
     def __init__(self, milvus_uri=MILVUS_URI, collection_name=MEMORY_COLLECTION):
         self.collection_name = collection_name
+        self.milvus_available = False
         self._ensure_collection(milvus_uri)
 
     def _get_client(self):
@@ -279,41 +280,47 @@ class SemanticMemory:
 
     def _ensure_collection(self, milvus_uri):
         """确保记忆集合存在"""
-        client = self._get_client()
         try:
-            if not client.has_collection(self.collection_name):
-                schema = client.create_schema()
-                schema.add_field("id", DataType.INT64, is_primary=True, auto_id=True)
-                schema.add_field("user_id", DataType.VARCHAR, max_length=50)
-                schema.add_field("question", DataType.VARCHAR, max_length=2000)
-                schema.add_field("answer", DataType.VARCHAR, max_length=4000)
-                schema.add_field("intent_type", DataType.VARCHAR, max_length=50)
-                schema.add_field("question_embedding", DataType.FLOAT_VECTOR, dim=1024)
-                schema.add_field("timestamp", DataType.VARCHAR, max_length=30)
-
-                client.create_collection(
-                    collection_name=self.collection_name, schema=schema
-                )
-
-                index_params = client.prepare_index_params()
-                index_params.add_index(
-                    field_name="question_embedding",
-                    index_type="HNSW",
-                    metric_type="COSINE",
-                    params={"M": 16, "efConstruction": 200}
-                )
-                client.create_index(
-                    collection_name=self.collection_name,
-                    index_params=index_params
-                )
-        finally:
+            client = self._get_client()
             try:
-                client.close()
-            except Exception:
-                pass
+                if not client.has_collection(self.collection_name):
+                    schema = client.create_schema()
+                    schema.add_field("id", DataType.INT64, is_primary=True, auto_id=True)
+                    schema.add_field("user_id", DataType.VARCHAR, max_length=50)
+                    schema.add_field("question", DataType.VARCHAR, max_length=2000)
+                    schema.add_field("answer", DataType.VARCHAR, max_length=4000)
+                    schema.add_field("intent_type", DataType.VARCHAR, max_length=50)
+                    schema.add_field("question_embedding", DataType.FLOAT_VECTOR, dim=1024)
+                    schema.add_field("timestamp", DataType.VARCHAR, max_length=30)
+
+                    client.create_collection(
+                        collection_name=self.collection_name, schema=schema
+                    )
+
+                    index_params = client.prepare_index_params()
+                    index_params.add_index(
+                        field_name="question_embedding",
+                        index_type="HNSW",
+                        metric_type="COSINE",
+                        params={"M": 16, "efConstruction": 200}
+                    )
+                    client.create_index(
+                        collection_name=self.collection_name,
+                        index_params=index_params
+                    )
+                self.milvus_available = True
+            finally:
+                try:
+                    client.close()
+                except Exception:
+                    pass
+        except Exception:
+            self.milvus_available = False
 
     def store_memory(self, user_id, question, answer, intent_type=""):
         """存储语义记忆"""
+        if not self.milvus_available:
+            return
         client = self._get_client()
         try:
             embedding = get_embedding(question)
@@ -336,6 +343,8 @@ class SemanticMemory:
 
     def search_relevant_memory(self, user_id, current_question, top_k=3):
         """检索与当前问题相关的历史记忆"""
+        if not self.milvus_available:
+            return []
         client = self._get_client()
         try:
             client.load_collection(self.collection_name)
@@ -401,7 +410,10 @@ class MemoryManager:
 
     def __init__(self, llm_callback=None):
         self.store = ConversationStore()
-        self.semantic = SemanticMemory()
+        try:
+            self.semantic = SemanticMemory()
+        except Exception:
+            self.semantic = None
         self.llm_callback = llm_callback
 
     def record(self, user_id, question, answer, intent_type="",
@@ -411,7 +423,8 @@ class MemoryManager:
             user_id, question, answer, intent_type,
             retrieved_context, session_id
         )
-        self.semantic.store_memory(user_id, question, answer, intent_type)
+        if self.semantic:
+            self.semantic.store_memory(user_id, question, answer, intent_type)
 
         # 每 10 次交互做一次摘要
         count = self.store.get_interaction_count(user_id)
@@ -430,7 +443,9 @@ class MemoryManager:
             recent_text = "\n\n".join(lines)
 
         # 语义相关记忆
-        relevant = self.semantic.search_relevant_memory(user_id, question, top_k=2)
+        relevant = []
+        if self.semantic:
+            relevant = self.semantic.search_relevant_memory(user_id, question, top_k=2) or []
         relevant_text = ""
         if relevant:
             lines = []

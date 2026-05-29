@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python *)",
+      "Bash(pip show *)",
+      "Bash(pip install *)",
+      "Bash(NO_PROXY='*' HTTP_PROXY='' HTTPS_PROXY='' pip install *)"
+    ]
+  }
+}

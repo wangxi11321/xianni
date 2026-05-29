@@ -13,13 +13,15 @@
   --bg-input: #1a1a28;
   --gold: #c9a44e;
   --gold-dim: #8a6d2b;
-  --red: #8b2020;
-  --red-dim: #5a1515;
   --text: #d4c8b0;
   --text-dim: #7a7060;
   --user-bg: #1e1e30;
   --wanglin-bg: #141420;
   --border: #2a2a3a;
+  --layer1: #4a90d9;
+  --layer2: #67c23a;
+  --layer3: #f5a623;
+  --layer4: #e74c3c;
 }
 
 body {
@@ -30,13 +32,11 @@ body {
   overflow: hidden;
 }
 
-/* ========== 背景粒子 ========== */
 #particles {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 0;
 }
 
-/* ========== 顶部导航 ========== */
 .header {
   position: relative; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
@@ -49,26 +49,22 @@ body {
   text-shadow: 0 0 10px rgba(201,164,78,0.3);
   letter-spacing: 4px;
 }
-.header-buttons { display: flex; gap: 8px; }
-.header-buttons button {
+.header .toggle-planner {
   background: transparent; border: 1px solid var(--gold-dim);
-  color: var(--gold); padding: 6px 16px; cursor: pointer;
-  font-family: inherit; font-size: 13px; transition: all 0.3s;
+  color: var(--gold); padding: 6px 12px; font-size: 12px;
+  cursor: pointer; transition: all 0.3s;
 }
-.header-buttons button:hover {
-  background: var(--gold-dim); color: #fff;
+.header .toggle-planner:hover {
+  background: var(--gold); color: var(--bg-dark);
 }
 
-/* ========== 主布局 ========== */
 .main {
   position: relative; z-index: 10;
   display: flex; height: calc(100vh - 52px);
 }
 
-/* ========== 聊天区 ========== */
 .chat-area {
   flex: 1; display: flex; flex-direction: column;
-  min-width: 0;
 }
 
 .messages {
@@ -79,7 +75,6 @@ body {
 .messages::-webkit-scrollbar-track { background: transparent; }
 .messages::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
 
-/* 消息气泡 */
 .msg {
   display: flex; margin-bottom: 16px;
   animation: fadeIn 0.4s ease;
@@ -109,41 +104,12 @@ body {
   letter-spacing: 2px;
 }
 
-/* 分析浮层 */
-.analysis {
-  max-width: 70%; margin: -8px 0 16px 0;
-  padding: 8px 14px; background: rgba(26,26,40,0.8);
-  border: 1px dashed var(--border); border-radius: 4px;
-  font-size: 12px; color: var(--text-dim);
+.welcome {
+  text-align: center; padding: 60px 20px; color: var(--text-dim);
 }
-.analysis .tag {
-  display: inline-block; padding: 1px 8px; margin: 2px 4px;
-  background: var(--red-dim); color: var(--gold);
-  border-radius: 2px; font-size: 11px;
-}
+.welcome h2 { color: var(--gold); font-size: 22px; margin-bottom: 12px; letter-spacing: 4px; }
+.welcome p { font-size: 14px; line-height: 2; }
 
-/* 事件通知 */
-.event-toast {
-  margin: 8px 0; padding: 10px 16px;
-  background: linear-gradient(90deg, var(--red-dim), transparent);
-  border-left: 3px solid var(--red);
-  font-size: 13px; color: #e0a0a0;
-  animation: fadeIn 0.5s ease;
-}
-
-/* 加载动画 */
-.loading {
-  display: flex; align-items: center; gap: 6px;
-  padding: 12px 16px; color: var(--gold-dim); font-size: 13px;
-}
-.loading .dots span {
-  animation: blink 1.4s infinite both; font-size: 18px;
-}
-.loading .dots span:nth-child(2) { animation-delay: 0.2s; }
-.loading .dots span:nth-child(3) { animation-delay: 0.4s; }
-@keyframes blink { 0%,80%,100% { opacity: 0.2; } 40% { opacity: 1; } }
-
-/* ========== 输入区 ========== */
 .input-area {
   padding: 12px 20px;
   background: var(--bg-card);
@@ -165,59 +131,424 @@ body {
 .input-area button:hover { background: var(--gold); color: var(--bg-dark); }
 .input-area button:disabled { opacity: 0.4; cursor: default; }
 
-/* ========== 侧面板 ========== */
-.side-panel {
-  width: 340px; background: var(--bg-card);
+.loading {
+  display: flex; align-items: center; gap: 6px;
+  padding: 12px 16px; color: var(--gold-dim); font-size: 13px;
+}
+.loading .dots span {
+  animation: blink 1.4s infinite both; font-size: 18px;
+}
+.loading .dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading .dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+/* ==================== 认知架构面板 ==================== */
+.cognition-panel {
+  width: 450px;
+  background: var(--bg-card);
   border-left: 1px solid var(--border);
-  overflow-y: auto; padding: 20px;
+  display: flex; flex-direction: column;
   transition: transform 0.3s ease;
 }
-.side-panel.hidden { transform: translateX(100%); width: 0; padding: 0; border: none; overflow: hidden; }
-.side-panel::-webkit-scrollbar { width: 3px; }
-.side-panel::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
-
-.panel-section { margin-bottom: 24px; }
-.panel-section h3 {
-  font-size: 14px; color: var(--gold); margin-bottom: 10px;
-  padding-bottom: 6px; border-bottom: 1px solid var(--border);
-  letter-spacing: 2px;
+.cognition-panel.hidden {
+  transform: translateX(100%);
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
 }
-.panel-row {
-  display: flex; justify-content: space-between;
-  padding: 4px 0; font-size: 13px;
+.cognition-panel .panel-header {
+  padding: 12px 16px;
+  background: var(--bg-input);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
 }
-.panel-row .label { color: var(--text-dim); }
-.panel-row .value { color: var(--text); }
+.cognition-panel .panel-header h3 {
+  color: var(--gold); font-size: 14px; letter-spacing: 2px;
+}
+.cognition-panel .panel-header .close-btn {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; font-size: 16px; padding: 4px;
+}
+.cognition-panel .panel-header .close-btn:hover { color: var(--gold); }
 
+.cognition-content {
+  flex: 1; overflow-y: auto; padding: 8px;
+}
+.cognition-content::-webkit-scrollbar { width: 4px; }
+.cognition-content::-webkit-scrollbar-track { background: transparent; }
+.cognition-content::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+/* 认知层标签 */
+.layer-tabs {
+  display: flex; gap: 4px; padding: 8px;
+  background: var(--bg-input);
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+.layer-tab {
+  flex: 1; padding: 6px 8px;
+  text-align: center;
+  font-size: 11px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.3s;
+  border: 1px solid transparent;
+}
+.layer-tab.active {
+  font-weight: bold;
+}
+.layer-tab.layer1 { background: rgba(74, 144, 217, 0.2); color: var(--layer1); border-color: var(--layer1); }
+.layer-tab.layer1:hover, .layer-tab.layer1.active { background: rgba(74, 144, 217, 0.3); }
+.layer-tab.layer2 { background: rgba(103, 194, 58, 0.2); color: var(--layer2); border-color: var(--layer2); }
+.layer-tab.layer2:hover, .layer-tab.layer2.active { background: rgba(103, 194, 58, 0.3); }
+.layer-tab.layer3 { background: rgba(245, 166, 35, 0.2); color: var(--layer3); border-color: var(--layer3); }
+.layer-tab.layer3:hover, .layer-tab.layer3.active { background: rgba(245, 166, 35, 0.3); }
+.layer-tab.layer4 { background: rgba(231, 76, 60, 0.2); color: var(--layer4); border-color: var(--layer4); }
+.layer-tab.layer4:hover, .layer-tab.layer4.active { background: rgba(231, 76, 60, 0.3); }
+
+/* 层内容 */
+.layer-content {
+  display: none;
+}
+.layer-content.active {
+  display: block;
+}
+
+/* 认知状态卡片 */
+.cognition-card {
+  background: var(--bg-input);
+  border-radius: 4px;
+  padding: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.cognition-card .card-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.cognition-card .card-header .icon {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+}
+.cognition-card .card-header .title {
+  color: var(--gold); font-size: 12px;
+}
+.cognition-card .card-header .badge {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+/* 信念节点 */
+.belief-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px;
+  background: rgba(74, 144, 217, 0.1);
+  border-left: 2px solid var(--layer1);
+  margin-bottom: 4px;
+  border-radius: 0 3px 3px 0;
+}
+.belief-item .confidence {
+  font-size: 10px;
+  color: var(--layer1);
+  padding: 2px 4px;
+  background: rgba(74, 144, 217, 0.2);
+  border-radius: 3px;
+}
+.belief-item .content {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text);
+}
+
+/* 假设节点 */
+.hypothesis-item {
+  display: flex; flex-direction: column;
+  padding: 8px;
+  background: rgba(103, 194, 58, 0.1);
+  border-left: 2px solid var(--layer2);
+  margin-bottom: 6px;
+  border-radius: 0 3px 3px 0;
+}
+.hypothesis-item .hypo-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 4px;
+}
+.hypothesis-item .prob-bar-container {
+  flex: 1;
+}
+.hypothesis-item .prob-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.hypothesis-item .prob-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--layer2), #8bc34a);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+.hypothesis-item .prob-text {
+  font-size: 10px;
+  color: var(--layer2);
+  min-width: 50px;
+  text-align: right;
+}
+.hypothesis-item .hypo-description {
+  font-size: 12px;
+  color: var(--text);
+}
+.hypothesis-item .hypo-evidence {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* 未知节点 */
+.unknown-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px;
+  background: rgba(245, 166, 35, 0.1);
+  border-left: 2px solid var(--layer3);
+  margin-bottom: 4px;
+  border-radius: 0 3px 3px 0;
+}
+.unknown-item .importance {
+  font-size: 10px;
+  color: var(--layer3);
+  padding: 2px 4px;
+  background: rgba(245, 166, 35, 0.2);
+  border-radius: 3px;
+}
+.unknown-item .question {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text);
+}
+.unknown-item .resolved {
+  font-size: 10px;
+  color: var(--layer2);
+}
+
+/* 证据节点 */
+.evidence-item {
+  display: flex; flex-direction: column;
+  padding: 8px;
+  background: rgba(231, 76, 60, 0.1);
+  border-left: 2px solid var(--layer4);
+  margin-bottom: 6px;
+  border-radius: 0 3px 3px 0;
+}
+.evidence-item .evidence-source {
+  font-size: 10px;
+  color: var(--layer4);
+  margin-bottom: 4px;
+}
+.evidence-item .evidence-content {
+  font-size: 12px;
+  color: var(--text);
+}
+.evidence-item .evidence-confidence {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* 规划目标 */
+.goal-item {
+  display: flex; flex-direction: column;
+  padding: 8px;
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  margin-bottom: 4px;
+  border-radius: 3px;
+}
+.goal-item .goal-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 4px;
+}
+.goal-item .goal-title {
+  flex: 1;
+  font-size: 12px;
+  color: var(--gold);
+}
+.goal-item .goal-status {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.goal-item .goal-status.pending { background: rgba(245, 166, 35, 0.2); color: var(--layer3); }
+.goal-item .goal-status.completed { background: rgba(103, 194, 58, 0.2); color: var(--layer2); }
+.goal-item .goal-status.in_progress { background: rgba(74, 144, 217, 0.2); color: var(--layer1); }
+.goal-item .goal-status.failed { background: rgba(231, 76, 60, 0.2); color: var(--layer4); }
+.goal-item .goal-desc {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.goal-item .goal-tools {
+  font-size: 10px;
+  color: var(--gold-dim);
+  margin-top: 4px;
+}
+
+/* 贝叶斯更新记录 */
+.update-record {
+  display: flex; flex-direction: column;
+  padding: 6px;
+  background: rgba(103, 194, 58, 0.1);
+  border-radius: 3px;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+.update-record .update-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 2px;
+}
+.update-record .update-hypo {
+  flex: 1;
+  color: var(--layer2);
+}
+.update-record .update-delta {
+  color: var(--text-dim);
+}
+.update-record .update-probs {
+  display: flex; gap: 12px;
+  color: var(--text);
+}
+
+/* 推理步骤 */
+.reasoning-step {
+  display: flex; gap: 12px;
+  padding: 8px;
+  background: var(--bg-input);
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+.reasoning-step .step-number {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--gold-dim);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.reasoning-step .step-content {
+  flex: 1;
+}
+.reasoning-step .step-title {
+  font-size: 12px;
+  color: var(--gold);
+  margin-bottom: 2px;
+}
+.reasoning-step .step-desc {
+  font-size: 11px;
+  color: var(--text);
+}
+
+/* 统计信息 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.stat-card {
+  background: var(--bg-input);
+  padding: 10px;
+  border-radius: 4px;
+  text-align: center;
+}
+.stat-card .stat-value {
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--gold);
+}
+.stat-card .stat-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+/* 进度条 */
 .progress-bar {
-  width: 100%; height: 6px; background: var(--bg-input);
-  border-radius: 3px; margin-top: 4px; overflow: hidden;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 8px 0;
 }
-.progress-bar .fill {
-  height: 100%; border-radius: 3px; transition: width 0.5s ease;
-}
-.progress-bar .fill.red { background: linear-gradient(90deg, var(--red), #c0392b); }
-.progress-bar .fill.gold { background: linear-gradient(90deg, var(--gold-dim), var(--gold)); }
-
-/* 图谱节点 */
-.graph-nodes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.graph-node {
-  padding: 2px 10px; background: var(--bg-input); border: 1px solid var(--border);
-  border-radius: 3px; font-size: 12px; color: var(--text-dim);
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+  border-radius: 2px;
+  transition: width 0.5s ease;
 }
 
-/* 欢迎消息 */
-.welcome {
-  text-align: center; padding: 60px 20px; color: var(--text-dim);
+/* 思考过程动画 */
+.thinking-process {
+  padding: 8px;
+  background: rgba(201, 164, 78, 0.1);
+  border-radius: 4px;
+  margin-bottom: 8px;
 }
-.welcome h2 { color: var(--gold); font-size: 22px; margin-bottom: 12px; letter-spacing: 4px; }
-.welcome p { font-size: 14px; line-height: 2; }
+.thinking-process .thinking-title {
+  font-size: 11px;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.thinking-process .thinking-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.thinking-step-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--bg-input);
+  border-radius: 3px;
+  font-size: 11px;
+  opacity: 0;
+  animation: fadeIn 0.3s ease forwards;
+}
+.thinking-step-item .step-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.thinking-step-item .step-text {
+  color: var(--text);
+}
+.thinking-step-item .step-time {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: 10px;
+}
 
-/* 响应式 */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* 空状态 */
+.empty-state {
+  text-align: center; padding: 40px 20px;
+  color: var(--text-dim); font-size: 13px;
+}
+
 @media (max-width: 768px) {
-  .side-panel { position: fixed; right: 0; top: 52px; bottom: 0; z-index: 100; }
-  .side-panel.hidden { transform: translateX(100%); }
   .bubble { max-width: 85%; }
+  .cognition-panel { width: 100%; }
 }
 </style>
 </head>
@@ -227,11 +558,9 @@ body {
 
 <div class="header">
   <h1>仙逆 · 认知天道</h1>
-  <div class="header-buttons">
-    <button onclick="togglePanel('status')">世界状态</button>
-    <button onclick="togglePanel('persona')">王林人格</button>
-    <button onclick="togglePanel('graph')">关系图谱</button>
-  </div>
+  <button class="toggle-planner" id="togglePlannerBtn" onclick="togglePlanner()">
+    隐藏推演
+  </button>
 </div>
 
 <div class="main">
@@ -250,9 +579,268 @@ body {
       <button id="sendBtn" onclick="sendMessage()">发送</button>
     </div>
   </div>
+  
+  <!-- 认知架构面板 -->
+  <div class="cognition-panel" id="cognitionPanel">
+    <div class="panel-header">
+      <h3>认知架构</h3>
+      <button class="close-btn" onclick="togglePlanner()">×</button>
+    </div>
+    <div class="cognition-content">
+      <!-- 层标签 -->
+      <div class="layer-tabs">
+        <div class="layer-tab layer1 active" onclick="showLayer('layer1')">
+          <div>世界知识层</div>
+          <div style="font-size:9px;">World Knowledge</div>
+        </div>
+        <div class="layer-tab layer2" onclick="showLayer('layer2')">
+          <div>人格层</div>
+          <div style="font-size:9px;">Persona</div>
+        </div>
+        <div class="layer-tab layer3" onclick="showLayer('layer3')">
+          <div>认知沙盒</div>
+          <div style="font-size:9px;">Sandbox</div>
+        </div>
+        <div class="layer-tab layer4" onclick="showLayer('layer4')">
+          <div>长期认知层</div>
+          <div style="font-size:9px;">Long-term</div>
+        </div>
+      </div>
 
-  <div class="side-panel hidden" id="sidePanel">
-    <div id="panelContent"></div>
+      <!-- 第一层：世界知识层 -->
+      <div id="layer1" class="layer-content active">
+        <!-- 统计信息 -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-facts">0</div>
+            <div class="stat-label">事实数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-entities">0</div>
+            <div class="stat-label">实体数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-concepts">0</div>
+            <div class="stat-label">概念数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-confidence">--%</div>
+            <div class="stat-label">置信度</div>
+          </div>
+        </div>
+
+        <!-- 识别的实体 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(74,144,217,0.3); color: var(--layer1);">E</div>
+            <div class="title">识别实体</div>
+            <div class="badge" id="entity-count">0</div>
+          </div>
+          <div id="entities-container">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">等待分析...</div>
+          </div>
+        </div>
+
+        <!-- 相关事实 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(103,194,58,0.3); color: var(--layer2);">F</div>
+            <div class="title">相关事实</div>
+            <div class="badge" id="fact-count">0</div>
+          </div>
+          <div id="facts-container">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无事实</div>
+          </div>
+        </div>
+
+        <!-- 修真概念 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(245,166,35,0.3); color: var(--layer3);">C</div>
+            <div class="title">修真概念</div>
+            <div class="badge" id="concept-count">0</div>
+          </div>
+          <div id="concepts-container">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无概念</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第二层：人格层 -->
+      <div id="layer2" class="layer-content">
+        <!-- 人格信息 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(201,164,78,0.3); color: var(--gold);">P</div>
+            <div class="title">人物信息</div>
+          </div>
+          <div id="persona-info">
+            <div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">等待加载...</div>
+          </div>
+        </div>
+
+        <!-- 性格特征 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(74,144,217,0.3); color: var(--layer1);">T</div>
+            <div class="title">性格特征</div>
+          </div>
+          <div id="traits-container">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无数据</div>
+          </div>
+        </div>
+
+        <!-- 价值观 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(103,194,58,0.3); color: var(--layer2);">V</div>
+            <div class="title">价值观</div>
+          </div>
+          <div id="values-container">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无数据</div>
+          </div>
+        </div>
+
+        <!-- 说话风格 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(245,166,35,0.3); color: var(--layer3);">S</div>
+            <div class="title">说话风格</div>
+          </div>
+          <div id="speaking-style-container">
+            <div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">等待加载...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第三层：认知沙盒（贝叶斯架构） -->
+      <div id="layer3" class="layer-content">
+        <!-- 沙盒状态 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(201,164,78,0.3); color: var(--gold);">S</div>
+            <div class="title">沙盒状态</div>
+            <div class="badge" id="sandbox-converged">未收敛</div>
+          </div>
+          <div style="padding: 12px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px;">
+              <span style="color: var(--text-dim);">迭代次数:</span>
+              <span id="iteration-count">0</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px;">
+              <span style="color: var(--text-dim);">不确定性:</span>
+              <span id="sandbox-uncertainty">--%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 假设列表 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(103,194,58,0.3); color: var(--layer2);">H</div>
+            <div class="title">推理假设</div>
+            <div class="badge" id="hypothesis-count">0</div>
+          </div>
+          <div id="sandbox-hypotheses">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无假设</div>
+          </div>
+        </div>
+
+        <!-- 证据链 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(231,76,60,0.3); color: var(--layer4);">E</div>
+            <div class="title">证据链</div>
+            <div class="badge" id="evidence-count">0</div>
+          </div>
+          <div id="sandbox-evidence">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无证据</div>
+          </div>
+        </div>
+
+        <!-- 贝叶斯更新记录 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(201,164,78,0.3); color: var(--gold);">Δ</div>
+            <div class="title">贝叶斯更新记录</div>
+          </div>
+          <div id="bayesian-updates">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无更新</div>
+          </div>
+        </div>
+
+        <!-- 认知缺口 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(245,166,35,0.3); color: var(--layer3);">?</div>
+            <div class="title">认知缺口</div>
+            <div class="badge" id="unknown-count">0</div>
+          </div>
+          <div id="sandbox-unknowns">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无缺口</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第四层：长期认知层 -->
+      <div id="layer4" class="layer-content">
+        <!-- 核心信念 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(74,144,217,0.3); color: var(--layer1);">B</div>
+            <div class="title">核心信念</div>
+            <div class="badge" id="core-belief-count">0</div>
+          </div>
+          <div id="core-beliefs-container">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无核心信念</div>
+          </div>
+        </div>
+
+        <!-- 7维认知体系 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(201,164,78,0.3); color: var(--gold);">7</div>
+            <div class="title">7维认知体系</div>
+          </div>
+          <div id="cognitive-dimensions">
+            <div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无数据</div>
+          </div>
+        </div>
+
+        <!-- 知识图谱统计 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(103,194,58,0.3); color: var(--layer2);">K</div>
+            <div class="title">知识图谱</div>
+          </div>
+          <div id="knowledge-graph-stats">
+            <div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">等待加载...</div>
+          </div>
+        </div>
+
+        <!-- 推理步骤 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(231,76,60,0.3); color: var(--layer4);">→</div>
+            <div class="title">推理步骤</div>
+          </div>
+          <div id="reasoning-steps-container">
+            <div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">暂无推理步骤</div>
+          </div>
+        </div>
+
+        <!-- 最终结论 -->
+        <div class="cognition-card">
+          <div class="card-header">
+            <div class="icon" style="background: rgba(201,164,78,0.3); color: var(--gold);">✓</div>
+            <div class="title">推理结论</div>
+          </div>
+          <div id="conclusion-container">
+            <div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">等待推理完成...</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -264,12 +852,30 @@ let isWaiting = false;
 const messagesEl = document.getElementById('messages');
 const inputEl = document.getElementById('userInput');
 const sendBtn = document.getElementById('sendBtn');
+const cognitionPanel = document.getElementById('cognitionPanel');
+const togglePlannerBtn = document.getElementById('togglePlannerBtn');
 
 inputEl.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
 });
 
-// ========== 发送消息 ==========
+function togglePlanner() {
+  cognitionPanel.classList.toggle('hidden');
+  if (cognitionPanel.classList.contains('hidden')) {
+    togglePlannerBtn.textContent = '认知推演';
+  } else {
+    togglePlannerBtn.textContent = '隐藏推演';
+  }
+}
+
+function showLayer(layerId) {
+  document.querySelectorAll('.layer-tab').forEach(tab => tab.classList.remove('active'));
+  document.querySelectorAll('.layer-content').forEach(content => content.classList.remove('active'));
+  
+  document.querySelector(`.layer-tab.${layerId}`).classList.add('active');
+  document.getElementById(layerId).classList.add('active');
+}
+
 async function sendMessage() {
   const text = inputEl.value.trim();
   if (!text || isWaiting) return;
@@ -278,15 +884,22 @@ async function sendMessage() {
   sendBtn.disabled = true;
   inputEl.value = '';
 
-  // 移除欢迎消息
   const welcome = messagesEl.querySelector('.welcome');
   if (welcome) welcome.remove();
 
-  // 用户消息
   appendMsg('user', text);
-
-  // 加载动画
   const loadingEl = showLoading();
+
+  // 重置认知面板
+  resetCognitionPanel();
+  
+  // 更新思考过程
+  updateThinkingProcess([
+    { text: '接收用户问题', time: '0ms' },
+    { text: '分析问题意图', time: '50ms' },
+    { text: '初始化认知状态', time: '100ms' },
+    { text: '生成初始假设', time: '150ms' }
+  ]);
 
   try {
     const res = await fetch(API + '/api/chat', {
@@ -295,33 +908,12 @@ async function sendMessage() {
       body: JSON.stringify({ user_id: userId, message: text })
     });
     const data = await res.json();
-
     loadingEl.remove();
-
-    // 王林回答（打字效果）
     await typeMsg('wanglin', data.answer);
-
-    // 分析面板
-    if (data.is_reality && data.mapped_concepts.length > 0) {
-      appendAnalysis(data);
-    }
-
-    // 事件通知
-    if (data.events && data.events.length > 0) {
-      data.events.forEach(ev => appendEvent(ev.message));
-    }
-
-    // 情绪信息
-    if (data.emotion && data.emotion.favorability !== undefined) {
-      appendAnalysis({
-        tags: [
-          `情绪: ${data.emotion.mood}`,
-          `好感度: ${data.emotion.favorability}`,
-          `关系: ${data.emotion.relationship}`
-        ]
-      });
-    }
-
+    
+    // 更新认知架构面板
+    updateCognitionPanel(data.planner_info || {});
+    
   } catch (err) {
     loadingEl.remove();
     appendMsg('wanglin', '（天道有碍）连接失败，请稍后再试。');
@@ -332,7 +924,680 @@ async function sendMessage() {
   inputEl.focus();
 }
 
-// ========== 消息气泡 ==========
+function resetCognitionPanel() {
+  // 重置第一层：世界知识层
+  document.getElementById('stat-facts').textContent = '0';
+  document.getElementById('stat-entities').textContent = '0';
+  document.getElementById('stat-concepts').textContent = '0';
+  document.getElementById('stat-confidence').textContent = '--%';
+  
+  document.getElementById('entities-container').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">分析中...</div>';
+  document.getElementById('facts-container').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">检索中...</div>';
+  document.getElementById('concepts-container').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">加载中...</div>';
+  
+  // 重置第二层：人格层
+  document.getElementById('persona-info').innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">加载中...</div>';
+  document.getElementById('traits-container').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">加载中...</div>';
+  document.getElementById('values-container').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">加载中...</div>';
+  document.getElementById('speaking-style-container').innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">加载中...</div>';
+  
+  // 重置第三层：认知沙盒
+  document.getElementById('sandbox-converged').textContent = '未收敛';
+  document.getElementById('iteration-count').textContent = '0';
+  document.getElementById('sandbox-uncertainty').textContent = '--%';
+  
+  document.getElementById('sandbox-hypotheses').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">生成中...</div>';
+  document.getElementById('sandbox-evidence').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">检索中...</div>';
+  document.getElementById('bayesian-updates').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">等待更新...</div>';
+  document.getElementById('sandbox-unknowns').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">识别中...</div>';
+  
+  // 重置第四层：长期认知层
+  document.getElementById('core-beliefs-container').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">加载中...</div>';
+  document.getElementById('cognitive-dimensions').innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">加载中...</div>';
+  document.getElementById('knowledge-graph-stats').innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">加载中...</div>';
+  document.getElementById('reasoning-steps-container').innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">等待推理...</div>';
+  document.getElementById('conclusion-container').innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">等待推理完成...</div>';
+}
+
+function updateThinkingProcess(steps) {
+  const container = document.getElementById('thinking-steps');
+  if (!container) return; // 如果元素不存在，直接返回
+  
+  container.innerHTML = '';
+  
+  steps.forEach((step, index) => {
+    const el = document.createElement('div');
+    el.className = 'thinking-step-item';
+    el.style.animationDelay = `${index * 0.1}s`;
+    el.innerHTML = `
+      <div class="step-dot"></div>
+      <div class="step-text">${escapeHtml(step.text)}</div>
+      <div class="step-time">${step.time}</div>
+    `;
+    container.appendChild(el);
+  });
+}
+
+function updateCognitionPanel(info) {
+  // ===== 第一层：世界知识层 =====
+  const worldKnowledge = info.world_knowledge || {};
+  const facts = worldKnowledge.facts || [];
+  const concepts = worldKnowledge.concepts || [];
+  const entities = worldKnowledge.entities || [];
+  
+  // 更新统计
+  document.getElementById('stat-facts').textContent = facts.length;
+  document.getElementById('stat-entities').textContent = entities.length;
+  document.getElementById('stat-concepts').textContent = concepts.length;
+  document.getElementById('stat-confidence').textContent = `${((info.confidence || 0.75) * 100).toFixed(0)}%`;
+  
+  // 更新实体列表
+  renderEntities(entities);
+  
+  // 更新事实列表
+  renderFacts(facts);
+  
+  // 更新概念列表
+  renderConcepts(concepts);
+
+  // ===== 第二层：人格层 =====
+  const persona = info.persona || {};
+  
+  // 更新人物信息
+  renderPersonaInfo(persona);
+  
+  // 更新性格特征
+  renderTraits(persona.traits || []);
+  
+  // 更新价值观
+  renderValues(persona.values || []);
+  
+  // 更新说话风格
+  renderSpeakingStyle(persona.speaking_style || '');
+
+  // ===== 第三层：认知沙盒（贝叶斯架构）=====
+  const sandbox = info.sandbox || {};
+  const sandboxHypotheses = sandbox.hypotheses || [];
+  const sandboxEvidence = sandbox.evidence || [];
+  const sandboxUnknowns = sandbox.unknowns || [];
+  const bayesianUpdates = sandbox.bayesian_updates || [];
+  
+  // 更新沙盒状态
+  document.getElementById('sandbox-converged').textContent = sandbox.converged ? '已收敛' : '未收敛';
+  document.getElementById('iteration-count').textContent = sandbox.iteration_count || 0;
+  document.getElementById('sandbox-uncertainty').textContent = `${((info.total_uncertainty || 0.5) * 100).toFixed(0)}%`;
+  
+  // 更新假设列表
+  renderSandboxHypotheses(sandboxHypotheses);
+  
+  // 更新证据链
+  renderSandboxEvidence(sandboxEvidence);
+  
+  // 更新贝叶斯更新记录
+  renderBayesianUpdates(bayesianUpdates);
+  
+  // 更新认知缺口
+  renderSandboxUnknowns(sandboxUnknowns);
+
+  // ===== 第四层：长期认知层 =====
+  const longTerm = info.long_term_cognition || {};
+  const coreBeliefs = longTerm.core_beliefs || [];
+  const dimensions = longTerm.cognitive_dimensions || {};
+  const kgStats = longTerm.knowledge_graph_stats || {};
+  const reasoningSteps = info.reasoning_steps || [];
+  
+  // 更新核心信念
+  renderCoreBeliefs(coreBeliefs);
+  
+  // 更新7维认知体系
+  renderCognitiveDimensions(dimensions);
+  
+  // 更新知识图谱统计
+  renderKnowledgeGraphStats(kgStats);
+  
+  // 更新推理步骤
+  renderReasoningSteps(reasoningSteps);
+  
+  // 更新结论
+  document.getElementById('conclusion-container').innerHTML = `
+    <div style="padding:12px; background: var(--bg-dark); border-radius:3px;">
+      <div style="color:var(--text); font-size:13px; line-height:1.5;">
+        ${escapeHtml(info.final_reasoning || '推理完成')}
+      </div>
+    </div>
+  `;
+}
+
+// ===== 第一层：世界知识层渲染函数 =====
+
+function renderEntities(entities) {
+  const container = document.getElementById('entities-container');
+  
+  if (!entities || entities.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无识别实体</div>';
+    document.getElementById('entity-count').textContent = '0';
+    return;
+  }
+  
+  document.getElementById('entity-count').textContent = entities.length;
+  
+  let html = '';
+  entities.forEach(entity => {
+    html += `
+      <div class="belief-item">
+        <div class="confidence" style="background: rgba(74, 144, 217, 0.2); color: var(--layer1);">${entity.type}</div>
+        <div class="content">${escapeHtml(entity.name)}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderFacts(facts) {
+  const container = document.getElementById('facts-container');
+  
+  if (!facts || facts.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无相关事实</div>';
+    document.getElementById('fact-count').textContent = '0';
+    return;
+  }
+  
+  document.getElementById('fact-count').textContent = facts.length;
+  
+  let html = '';
+  facts.forEach(fact => {
+    html += `
+      <div class="belief-item">
+        <div class="confidence">${(fact.confidence * 100).toFixed(0)}%</div>
+        <div class="content">${escapeHtml(fact.content)}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderConcepts(concepts) {
+  const container = document.getElementById('concepts-container');
+  
+  if (!concepts || concepts.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无修真概念</div>';
+    document.getElementById('concept-count').textContent = '0';
+    return;
+  }
+  
+  document.getElementById('concept-count').textContent = concepts.length;
+  
+  let html = '';
+  concepts.forEach(concept => {
+    html += `
+      <div class="hypothesis-item">
+        <div class="hypo-header">
+          <div style="flex:1; color: var(--layer3); font-size:12px; font-weight:bold;">${escapeHtml(concept.name)}</div>
+        </div>
+        <div class="hypo-description">${escapeHtml(concept.description)}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+// ===== 第二层：人格层渲染函数 =====
+
+function renderPersonaInfo(persona) {
+  const container = document.getElementById('persona-info');
+  
+  if (!persona.name) {
+    container.innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">暂无人物信息</div>';
+    return;
+  }
+  
+  container.innerHTML = `
+    <div style="padding:12px; background: var(--bg-dark); border-radius:3px;">
+      <div style="color:var(--gold); font-size:16px; font-weight:bold; margin-bottom:4px;">${escapeHtml(persona.name)}</div>
+      <div style="color:var(--text); font-size:12px;">${escapeHtml(persona.title || '')}</div>
+    </div>
+  `;
+}
+
+function renderTraits(traits) {
+  const container = document.getElementById('traits-container');
+  
+  if (!traits || traits.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无性格特征</div>';
+    return;
+  }
+  
+  let html = '';
+  traits.forEach(trait => {
+    const value = trait.value || 0;
+    html += `
+      <div style="display: flex; align-items: center; gap: 8px; padding: 6px; margin-bottom: 4px;">
+        <div style="flex:1; font-size:12px; color: var(--text);">${escapeHtml(trait.name)}</div>
+        <div style="width: 80px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;">
+          <div style="height: 100%; background: linear-gradient(90deg, var(--layer1), var(--gold)); width: ${value * 100}%;"></div>
+        </div>
+        <div style="font-size:10px; color: var(--text-dim); width: 35px; text-align:right;">${(value * 100).toFixed(0)}%</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderValues(values) {
+  const container = document.getElementById('values-container');
+  
+  if (!values || values.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无价值观</div>';
+    return;
+  }
+  
+  let html = '';
+  values.forEach((value, index) => {
+    html += `
+      <div style="display: flex; align-items: center; gap: 8px; padding: 6px; margin-bottom: 4px;">
+        <div style="width: 16px; height: 16px; border-radius: 50%; background: rgba(103, 194, 58, 0.2); color: var(--layer2); font-size:10px; display:flex; align-items:center; justify-content:center;">${index + 1}</div>
+        <div style="flex:1; font-size:12px; color: var(--text);">${escapeHtml(value)}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderSpeakingStyle(style) {
+  const container = document.getElementById('speaking-style-container');
+  
+  if (!style) {
+    container.innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">暂无说话风格描述</div>';
+    return;
+  }
+  
+  container.innerHTML = `
+    <div style="padding:12px; background: var(--bg-dark); border-radius:3px;">
+      <div style="color:var(--text); font-size:12px; line-height:1.5;">${escapeHtml(style)}</div>
+    </div>
+  `;
+}
+
+// ===== 第三层：认知沙盒渲染函数 =====
+
+function renderSandboxHypotheses(hypotheses) {
+  const container = document.getElementById('sandbox-hypotheses');
+  
+  if (!hypotheses || hypotheses.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无假设</div>';
+    document.getElementById('hypothesis-count').textContent = '0';
+    return;
+  }
+  
+  document.getElementById('hypothesis-count').textContent = hypotheses.length;
+  
+  let html = '';
+  hypotheses.forEach(hypo => {
+    const posterior = hypo.posterior_prob !== undefined ? hypo.posterior_prob : (hypo.prior_prob || 0);
+    const prior = hypo.prior_prob || 0;
+    
+    html += `
+      <div class="hypothesis-item">
+        <div class="hypo-header">
+          <div class="prob-bar-container">
+            <div class="prob-bar">
+              <div class="prob-fill" style="width: ${posterior * 100}%"></div>
+            </div>
+          </div>
+          <div class="prob-text">${(posterior * 100).toFixed(0)}%</div>
+        </div>
+        <div class="hypo-description">${escapeHtml(hypo.description || hypo.id)}</div>
+        <div style="font-size:10px; color: var(--text-dim); margin-top: 4px;">
+          先验: ${(prior * 100).toFixed(0)}% | 状态: ${hypo.status || 'pending'}
+        </div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderSandboxEvidence(evidence) {
+  const container = document.getElementById('sandbox-evidence');
+  
+  if (!evidence || evidence.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无证据</div>';
+    document.getElementById('evidence-count').textContent = '0';
+    return;
+  }
+  
+  document.getElementById('evidence-count').textContent = evidence.length;
+  
+  let html = '';
+  evidence.forEach(ev => {
+    html += `
+      <div class="evidence-item">
+        <div class="evidence-source">${ev.source || 'unknown'}</div>
+        <div class="evidence-content">${escapeHtml(ev.content || '无内容')}</div>
+        <div class="evidence-confidence">置信度: ${(ev.confidence || 0.8) * 100}%</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderBayesianUpdates(updates) {
+  const container = document.getElementById('bayesian-updates');
+  
+  if (!updates || updates.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无贝叶斯更新记录</div>';
+    return;
+  }
+  
+  let html = '';
+  updates.forEach((update, index) => {
+    const delta = ((update.posterior_prob - update.prior_prob) * 100).toFixed(1);
+    const color = delta >= 0 ? 'color: var(--layer2);' : 'color: var(--layer4);';
+    html += `
+      <div class="update-record">
+        <div class="update-header">
+          <div class="update-hypo">假设 ${update.hypothesis_id.replace('hypo_', '')}</div>
+          <div class="update-delta" style="${color}">${delta >= 0 ? '+' : ''}${delta}%</div>
+        </div>
+        <div class="update-probs">
+          <span>先验: ${(update.prior_prob * 100).toFixed(0)}%</span>
+          <span>后验: ${(update.posterior_prob * 100).toFixed(0)}%</span>
+        </div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderSandboxUnknowns(unknowns) {
+  const container = document.getElementById('sandbox-unknowns');
+  
+  if (!unknowns || unknowns.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无认知缺口</div>';
+    document.getElementById('unknown-count').textContent = '0';
+    return;
+  }
+  
+  document.getElementById('unknown-count').textContent = unknowns.length;
+  
+  let html = '';
+  unknowns.forEach(unknown => {
+    html += `
+      <div class="unknown-item">
+        <div class="importance">${(unknown.importance * 100).toFixed(0)}%</div>
+        <div class="question">${escapeHtml(unknown.question || unknown.id)}</div>
+        ${unknown.resolved ? `<div class="resolved">已解决</div>` : ''}
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+// ===== 第四层：长期认知层渲染函数 =====
+
+function renderCoreBeliefs(beliefs) {
+  const container = document.getElementById('core-beliefs-container');
+  
+  if (!beliefs || beliefs.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无核心信念</div>';
+    document.getElementById('core-belief-count').textContent = '0';
+    return;
+  }
+  
+  document.getElementById('core-belief-count').textContent = beliefs.length;
+  
+  let html = '';
+  beliefs.forEach(belief => {
+    html += `
+      <div class="belief-item">
+        <div class="confidence">${(belief.confidence * 100).toFixed(0)}%</div>
+        <div class="content">${escapeHtml(belief.content)}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderCognitiveDimensions(dimensions) {
+  const container = document.getElementById('cognitive-dimensions');
+  
+  if (!dimensions || Object.keys(dimensions).length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无认知维度数据</div>';
+    return;
+  }
+  
+  const labels = {
+    civilization_system: '文明体系',
+    values: '价值观',
+    self_awareness: '自我认知',
+    user_cognition: '用户认知',
+    world_mapping: '世界映射',
+    reality_rules: '现实规律',
+    reasoning_conclusion: '推理结论'
+  };
+  
+  let html = '';
+  Object.entries(dimensions).forEach(([key, value]) => {
+    html += `
+      <div style="display: flex; justify-content: space-between; padding: 6px; border-bottom: 1px solid var(--border);">
+        <div style="font-size:11px; color: var(--text-dim);">${labels[key] || key}</div>
+        <div style="font-size:11px; color: var(--text);">${escapeHtml(value)}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderKnowledgeGraphStats(stats) {
+  const container = document.getElementById('knowledge-graph-stats');
+  
+  if (!stats) {
+    container.innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">暂无知识图谱统计</div>';
+    return;
+  }
+  
+  container.innerHTML = `
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+      <div style="text-align:center; padding:8px; background: var(--bg-dark); border-radius:3px;">
+        <div style="font-size:18px; font-weight:bold; color:var(--gold);">${stats.nodes || 0}</div>
+        <div style="font-size:10px; color:var(--text-dim);">节点数</div>
+      </div>
+      <div style="text-align:center; padding:8px; background: var(--bg-dark); border-radius:3px;">
+        <div style="font-size:18px; font-weight:bold; color:var(--layer1);">${stats.edges || 0}</div>
+        <div style="font-size:10px; color:var(--text-dim);">边数</div>
+      </div>
+      <div style="text-align:center; padding:8px; background: var(--bg-dark); border-radius:3px;">
+        <div style="font-size:18px; font-weight:bold; color:var(--layer2);">${stats.triples || 0}</div>
+        <div style="font-size:10px; color:var(--text-dim);">三元组</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderReasoningSteps(steps) {
+  const container = document.getElementById('reasoning-steps-container');
+  
+  if (!steps || steps.length === 0) {
+    container.innerHTML = '<div style="padding:12px; text-align:center; color:var(--text-dim); font-size:12px;">暂无推理步骤</div>';
+    return;
+  }
+  
+  let html = '';
+  steps.forEach((step, index) => {
+    html += `
+      <div class="reasoning-step">
+        <div class="step-number">${index + 1}</div>
+        <div class="step-content">
+          <div class="step-title">${escapeHtml(step.title)}</div>
+          <div class="step-desc">${escapeHtml(step.description)}</div>
+        </div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+// ===== 旧版渲染函数（保留用于兼容性）=====
+
+function renderBeliefs(beliefs) {
+  const container = document.getElementById('beliefs-container');
+  
+  if (!beliefs || Object.keys(beliefs).length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无信念</div>';
+    return;
+  }
+  
+  let html = '';
+  Object.values(beliefs).forEach(belief => {
+    html += `
+      <div class="belief-item">
+        <div class="confidence">${(belief.confidence * 100).toFixed(0)}%</div>
+        <div class="content">${escapeHtml(belief.content || belief.fact_id)}</div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderGoals(goals) {
+  const container = document.getElementById('goals-container');
+  
+  if (!goals || goals.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-dim); font-size:12px;">暂无规划目标</div>';
+    return;
+  }
+  
+  let html = '';
+  goals.forEach(goal => {
+    const tools = goal.tools ? goal.tools.join(', ') : '';
+    html += `
+      <div class="goal-item">
+        <div class="goal-header">
+          <div class="goal-title">${escapeHtml(goal.description || goal.type || goal.id)}</div>
+          <div class="goal-status ${goal.status || 'pending'}">${goal.status || 'pending'}</div>
+        </div>
+        <div class="goal-desc">
+          ${goal.target_unknown ? `目标未知: ${goal.target_unknown}` : ''}
+          ${goal.target_hypothesis ? `目标假设: ${goal.target_hypothesis}` : ''}
+        </div>
+        ${tools ? `<div class="goal-tools">工具: ${tools}</div>` : ''}
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
+function renderIntent(info) {
+  const container = document.getElementById('intent-container');
+  
+  const intentType = info.intent_type || info.query_type || 'unknown';
+  const complexity = info.complexity || 'simple';
+  const entities = info.entities || [];
+  const requiresMultihop = info.requires_multihop || false;
+  const intentDesc = info.intent_description || '';
+  
+  container.innerHTML = `
+    <div style="padding:12px; background: var(--bg-dark); border-radius:3px;">
+      <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+        <div style="padding: 4px 8px; background: rgba(74, 144, 217, 0.2); color: var(--layer1); border-radius:3px; font-size:11px;">
+          ${intentType}
+        </div>
+        <div style="padding: 4px 8px; background: rgba(245, 166, 35, 0.2); color: var(--layer3); border-radius:3px; font-size:11px;">
+          ${complexity}
+        </div>
+        ${requiresMultihop ? `<div style="padding: 4px 8px; background: rgba(231, 76, 60, 0.2); color: var(--layer4); border-radius:3px; font-size:11px;">多跳推理</div>` : ''}
+      </div>
+      <div style="color:var(--text); font-size:12px; margin-bottom:4px;">${escapeHtml(intentDesc || '分析用户意图')}</div>
+      <div style="color:var(--text-dim); font-size:11px;">
+        识别实体: ${entities.length > 0 ? entities.join(', ') : '无'}
+      </div>
+    </div>
+  `;
+}
+
+function renderReasoningSteps(info) {
+  const container = document.getElementById('reasoning-steps');
+  
+  const steps = info.reasoning_steps || [];
+  
+  if (steps.length === 0) {
+    // 默认推理步骤
+    container.innerHTML = `
+      <div class="reasoning-step">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <div class="step-title">意图识别</div>
+          <div class="step-desc">分析用户问题的意图类型和实体</div>
+        </div>
+      </div>
+      <div class="reasoning-step">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <div class="step-title">认知状态初始化</div>
+          <div class="step-desc">构建初始信念、假设和认知缺口</div>
+        </div>
+      </div>
+      <div class="reasoning-step">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <div class="step-title">证据检索</div>
+          <div class="step-desc">从多源检索相关证据</div>
+        </div>
+      </div>
+      <div class="reasoning-step">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <div class="step-title">贝叶斯更新</div>
+          <div class="step-desc">根据证据更新假设概率</div>
+        </div>
+      </div>
+      <div class="reasoning-step">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <div class="step-title">不确定性分析</div>
+          <div class="step-desc">评估认知不确定性，决定是否继续检索</div>
+        </div>
+      </div>
+      <div class="reasoning-step">
+        <div class="step-number">6</div>
+        <div class="step-content">
+          <div class="step-title">最终推理</div>
+          <div class="step-desc">整合所有证据生成最终答案</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  
+  let html = '';
+  steps.forEach((step, index) => {
+    html += `
+      <div class="reasoning-step">
+        <div class="step-number">${index + 1}</div>
+        <div class="step-content">
+          <div class="step-title">${escapeHtml(step.title || '步骤')}</div>
+          <div class="step-desc">${escapeHtml(step.description || '')}</div>
+        </div>
+      </div>
+    `;
+  });
+  
+  container.innerHTML = html;
+}
+
 function appendMsg(type, text) {
   const div = document.createElement('div');
   div.className = 'msg ' + type;
@@ -347,8 +1612,7 @@ async function typeMsg(type, text) {
   const div = document.createElement('div');
   div.className = 'msg ' + type;
   const label = type === 'wanglin' ? '<div class="label">王 林</div>' : '';
-  const bubbleHtml = `<div class="bubble">${label}<span class="typed"></span><span class="cursor" style="color:var(--gold)">|</span></div>`;
-  div.innerHTML = bubbleHtml;
+  div.innerHTML = `<div class="bubble">${label}<span class="typed"></span><span class="cursor" style="color:var(--gold)">|</span></div>`;
   messagesEl.appendChild(div);
 
   const span = div.querySelector('.typed');
@@ -360,34 +1624,6 @@ async function typeMsg(type, text) {
     await sleep(20);
   }
   cursor.style.display = 'none';
-}
-
-function appendAnalysis(data) {
-  const div = document.createElement('div');
-  div.className = 'analysis';
-  let html = '';
-  if (data.tags) {
-    html = data.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
-  }
-  if (data.is_reality) {
-    html += data.mapped_concepts.map(c =>
-      `<span class="tag">${escapeHtml(c.reality)} → ${escapeHtml(c.cultivation)}</span>`
-    ).join('');
-  }
-  if (data.intent) {
-    html = `<span class="tag">意图: ${data.intent}</span>` + html;
-  }
-  if (html) div.innerHTML = html;
-  messagesEl.appendChild(div);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-}
-
-function appendEvent(text) {
-  const div = document.createElement('div');
-  div.className = 'event-toast';
-  div.textContent = '【世界事件】' + text;
-  messagesEl.appendChild(div);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
 function showLoading() {
@@ -407,203 +1643,49 @@ function escapeHtml(str) {
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-// ========== 侧面板 ==========
-let currentPanel = '';
-function togglePanel(type) {
-  const panel = document.getElementById('sidePanel');
-  const content = document.getElementById('panelContent');
+// 粒子背景
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
 
-  if (currentPanel === type) {
-    panel.classList.add('hidden');
-    currentPanel = '';
-    return;
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+class Particle {
+  constructor() {
+    this.reset();
   }
-
-  currentPanel = type;
-  panel.classList.remove('hidden');
-
-  if (type === 'status') loadStatusPanel(content);
-  else if (type === 'persona') loadPersonaPanel(content);
-  else if (type === 'graph') loadGraphPanel(content);
-}
-
-async function loadStatusPanel(el) {
-  el.innerHTML = '<div class="loading"><span>加载中...</span></div>';
-  try {
-    const res = await fetch(API + '/api/status?user_id=' + userId);
-    const data = await res.json();
-    const ws = data.world_state;
-    const up = data.user_profile;
-
-    el.innerHTML = `
-      <div class="panel-section">
-        <h3>世界状态</h3>
-        <div class="panel-row"><span class="label">时代</span><span class="value">${ws.current_era}</span></div>
-        <div class="panel-row"><span class="label">灵气浓度</span><span class="value">${ws.spiritual_density}%</span></div>
-        <div class="panel-row"><span class="label">天道规则</span><span class="value">${ws.heavenly_rule}</span></div>
-        <div class="panel-row"><span class="label">世界稳定度</span><span class="value">${ws.world_stability}%</span></div>
-        <div class="panel-row"><span class="label">重大事件</span><span class="value">${ws.major_events.join('、')}</span></div>
-      </div>
-      <div class="panel-section">
-        <h3>你的状态</h3>
-        <div class="panel-row"><span class="label">境界</span><span class="value">${up.realm}</span></div>
-        <div class="panel-row"><span class="label">灵根</span><span class="value">${up.spirit_root}</span></div>
-        <div class="panel-row"><span class="label">战力</span><span class="value">${up.combat_power}</span></div>
-        <div class="panel-row"><span class="label">道心</span><span class="value">${up.dao_heart}</span></div>
-        <div class="panel-row"><span class="label">因果</span><span class="value">${up.karma}</span></div>
-        <div class="panel-row"><span class="label">宗门</span><span class="value">${up.faction}</span></div>
-        <div class="panel-row"><span class="label">位置</span><span class="value">${up.current_location}</span></div>
-      </div>
-    `;
-  } catch { el.innerHTML = '<p style="color:var(--text-dim)">加载失败</p>'; }
-}
-
-async function loadPersonaPanel(el) {
-  el.innerHTML = '<div class="loading"><span>推演中...</span></div>';
-  try {
-    const res = await fetch(API + '/api/persona?user_id=' + userId);
-    const data = await res.json();
-    const ps = data.persona_state;
-    const tr = data.traits || {};
-
-    const favPct = Math.max(0, (ps.user_favorability + 100) / 2);
-    const trustPct = ps.user_trust;
-
-    el.innerHTML = `
-      <div class="panel-section">
-        <h3>王林人格</h3>
-        <div class="panel-row"><span class="label">与你的关系</span><span class="value">${ps.user_relationship}</span></div>
-        <div class="panel-row"><span class="label">好感度</span><span class="value">${ps.user_favorability}</span></div>
-        <div class="progress-bar"><div class="fill gold" style="width:${favPct}%"></div></div>
-        <div class="panel-row" style="margin-top:8px"><span class="label">信任度</span><span class="value">${ps.user_trust}</span></div>
-        <div class="progress-bar"><div class="fill gold" style="width:${trustPct}%"></div></div>
-        <div class="panel-row" style="margin-top:8px"><span class="label">当前情绪</span><span class="value">${ps.current_mood} (${ps.mood_intensity}%)</span></div>
-        <div class="panel-row"><span class="label">对话深度</span><span class="value">${ps.conversation_depth}</span></div>
-      </div>
-      <div class="panel-section">
-        <h3>核心性格</h3>
-        <div class="panel-row"><span class="label">冷漠</span><span class="value">${tr.coldness || 0}</span></div>
-        <div class="panel-row"><span class="label">执念</span><span class="value">${tr.determination || 0}</span></div>
-        <div class="panel-row"><span class="label">护短</span><span class="value">${tr.protectiveness || 0}</span></div>
-        <div class="panel-row"><span class="label">杀伐</span><span class="value">${tr.ruthlessness || 0}</span></div>
-        <div class="panel-row"><span class="label">信任门槛</span><span class="value">${tr.trust_threshold || 0}</span></div>
-      </div>
-      <div class="panel-section">
-        <h3>最近记忆</h3>
-        ${ps.recent_memories && ps.recent_memories.length > 0
-          ? ps.recent_memories.map(m => `<div class="panel-row"><span class="value">${escapeHtml(m)}</span></div>`).join('')
-          : '<div class="panel-row"><span class="value" style="color:var(--text-dim)">暂无记忆</span></div>'
-        }
-      </div>
-    `;
-  } catch { el.innerHTML = '<p style="color:var(--text-dim)">加载失败</p>'; }
-}
-
-async function loadGraphPanel(el) {
-  el.innerHTML = '<div class="loading"><span>推演中...</span></div>';
-  try {
-    const res = await fetch(API + '/api/graph/stats');
-    const stats = await res.json();
-
-    el.innerHTML = `
-      <div class="panel-section">
-        <h3>图谱统计</h3>
-        <div class="panel-row"><span class="label">角色总数</span><span class="value">${stats.total_characters || 0}</span></div>
-        <div class="panel-row"><span class="label">关系总数</span><span class="value">${stats.total_relationships || 0}</span></div>
-        <div class="panel-row"><span class="label">关系类型</span><span class="value">${Object.keys(stats.relation_types || {}).length}</span></div>
-      </div>
-      <div class="panel-section">
-        <h3>王林的关系</h3>
-        <div class="graph-nodes" id="graphNodes"></div>
-      </div>
-      <div class="panel-section">
-        <h3>查询关系</h3>
-        <div style="display:flex;gap:6px">
-          <input id="graphA" placeholder="角色A" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:6px 10px;font-family:inherit;font-size:13px;outline:none">
-          <input id="graphB" placeholder="角色B" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:6px 10px;font-family:inherit;font-size:13px;outline:none">
-          <button onclick="queryGraph()" style="background:var(--gold-dim);border:none;color:#fff;padding:6px 12px;cursor:pointer;font-family:inherit;font-size:13px">查</button>
-        </div>
-        <div id="graphResult" style="margin-top:8px;font-size:12px;color:var(--text-dim)"></div>
-      </div>
-    `;
-
-    // 加载王林邻居
-    const nRes = await fetch(API + '/api/graph/neighbors?name=王林&depth=1');
-    const neighbors = await nRes.json();
-    const nodesEl = document.getElementById('graphNodes');
-    if (nodesEl && neighbors.neighbors) {
-      nodesEl.innerHTML = neighbors.neighbors.map(n =>
-        `<span class="graph-node" title="${n.relation}">${n.name}</span>`
-      ).join('');
-    }
-  } catch { el.innerHTML = '<p style="color:var(--text-dim)">加载失败</p>'; }
-}
-
-async function queryGraph() {
-  const a = document.getElementById('graphA').value.trim();
-  const b = document.getElementById('graphB').value.trim();
-  if (!a || !b) return;
-  const res = document.getElementById('graphResult');
-  res.textContent = '查询中...';
-  try {
-    const r = await fetch(API + `/api/graph/relationship?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
-    const data = await r.json();
-    if (data.found) {
-      if (data.direct) {
-        res.innerHTML = `<span style="color:var(--gold)">${a}</span> 与 <span style="color:var(--gold)">${b}</span>：${data.relation}（羁绊 ${data.weight}）`;
-      } else {
-        res.innerHTML = `<span style="color:var(--gold)">${data.path.join(' → ')}</span><br>${data.hops}跳路径`;
-      }
-    } else {
-      res.textContent = '未找到直接关系';
-    }
-  } catch { res.textContent = '查询失败'; }
-}
-
-// ========== 背景粒子 ==========
-(function initParticles() {
-  const canvas = document.getElementById('particles');
-  const ctx = canvas.getContext('2d');
-  let particles = [];
-
-  function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    this.size = Math.random() * 1.5 + 0.5;
+    this.speedY = Math.random() * 0.3 + 0.1;
+    this.opacity = Math.random() * 0.5 + 0.2;
   }
-  resize();
-  window.addEventListener('resize', resize);
-
-  for (let i = 0; i < 50; i++) {
-    particles.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      vx: (Math.random() - 0.5) * 0.3,
-      vy: -Math.random() * 0.5 - 0.1,
-      size: Math.random() * 2 + 0.5,
-      alpha: Math.random() * 0.4 + 0.1,
-      color: Math.random() > 0.7 ? '#c9a44e' : '#8a6d2b',
-    });
+  update() {
+    this.y -= this.speedY;
+    if (this.y < 0) this.reset();
   }
-
-  function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    particles.forEach(p => {
-      ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
-
-      p.x += p.vx;
-      p.y += p.vy;
-      if (p.y < -10) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
-      if (p.x < -10) p.x = canvas.width + 10;
-      if (p.x > canvas.width + 10) p.x = -10;
-    });
-    requestAnimationFrame(draw);
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(201, 164, 78, ${this.opacity})`;
+    ctx.fill();
   }
-  draw();
-})();
+}
+
+for (let i = 0; i < 50; i++) particles.push(new Particle());
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animate);
+}
+animate();
 </script>
 </body>
 </html>

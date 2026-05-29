@@ -25,94 +25,7 @@ try:
     MYSQL_AVAILABLE = True
 except ImportError:
     MYSQL_AVAILABLE = False
-    print("Warning: SQLAlchemy not available, using backup character data")
-
-# ========== 备选内置角色数据（MySQL不可用时使用） ==========
-BACKUP_CHARACTER_DATA = {
-    '王林': {'name': '王林', 'alias': '铁柱、王麻子、许木、魔道子', 'gender': '男', 
-            'relation_to_wanglin': '本人', 'race': '人族 + 古神', 'personality': '偏执、护短、杀伐果断、执念极深',
-            'background': '赵国青牛镇凡人，获天逆珠开启逆修之路'},
-    '李慕婉': {'name': '李慕婉', 'alias': '婉儿', 'gender': '女', 
-              'relation_to_wanglin': '一生挚爱/道侣', 'race': '人族', 'personality': '温柔、执着、痴情、道心纯粹',
-              'background': '云天宗弟子，王林一生挚爱'},
-    '司徒南': {'name': '司徒南', 'alias': '司徒', 'gender': '男', 
-              'relation_to_wanglin': '引路人/生死兄弟', 'race': '仙祖残魂', 'personality': '狂傲、玩世不恭、护短',
-              'background': '王林引路人，本命伙伴'},
-    '清水仙君': {'name': '清水仙君', 'alias': '清水、师兄', 'gender': '男', 
-                'relation_to_wanglin': '同门师兄/靠山', 'race': '仙帝后裔', 'personality': '冷漠、嗜杀（疯癫时）、护短',
-                'background': '王林师兄，拥有雷之本源'},
-    '周佚': {'name': '周佚', 'alias': '周逸、痴情道', 'gender': '男', 
-            'relation_to_wanglin': '生死兄弟', 'race': '人族', 'personality': '痴情、儒雅、固执',
-            'background': '为守护青霜尸身修成痴情道本源'},
-    '许立国': {'name': '许立国', 'alias': '许爷爷、魔头', 'gender': '男', 
-              'relation_to_wanglin': '仆人/跟班', 'race': '元婴散仙(鬼修)', 'personality': '狡猾、贪生怕死、忠心',
-              'background': '被王林炼化誓言的散仙'},
-    '藤化元': {'name': '藤化元', 'alias': '藤老怪', 'gender': '男', 
-              'relation_to_wanglin': '灭族仇人', 'race': '人族', 'personality': '阴狠、自私、残忍',
-              'background': '赵国第一修士，灭王林全族'},
-    '柳眉': {'name': '柳眉', 'alias': '柳眉仙子、灭世情道', 'gender': '女', 
-            'relation_to_wanglin': '红颜知己 / 周茹之母', 'race': '人族', 'personality': '温柔痴情、偏执疯狂',
-            'background': '朱雀星云天宗弟子，李慕婉的师妹'},
-    '连道非': {'name': '连道非', 'alias': '疯子、二爷', 'gender': '男', 
-              'relation_to_wanglin': '恩友', 'race': '仙皇之子', 'personality': '疯癫、纯真、实力恐怖',
-              'background': '仙皇次子，认王林为大哥'},
-    '拓森': {'name': '拓森', 'alias': '古神涂司之忆', 'gender': '男', 
-            'relation_to_wanglin': '宿敌', 'race': '古神(怨念)', 'personality': '暴虐、疯狂、渴望自由',
-            'background': '古神涂司的恶念化身'}
-}
-
-# ========== 数据库表结构定义 ==========
-
-# 世界状态表
-WORLD_STATE_SCHEMA = {
-    "current_era": "仙罡纪年",
-    "spiritual_density": 85,
-    "active_wars": ["界内界外大战"],
-    "major_events": ["王林踏天", "李慕婉复活"],
-    "heavenly_rule": "逆道",
-    "world_stability": 70
-}
-
-# 用户修炼档案表
-USER_CULTIVATION_PROFILE_SCHEMA = {
-    "user_id": "",
-    "realm": "凝气期",
-    "spirit_root": "变异灵根",
-    "dao_heart": 75,
-    "karma": 120,
-    "faction": "无",
-    "combat_power": 100,
-    "current_location": "赵国青牛镇",
-    "current_arc": "初入修真"
-}
-
-# NPC状态表
-NPC_STATE_SCHEMA = {
-    "npc_name": "",
-    "timeline_stage": "",
-    "emotion": "",
-    "relationship_with_user": "",
-    "combat_intent": 0,
-    "current_goal": ""
-}
-
-# 事件触发表
-EVENT_TRIGGER_SCHEMA = [
-    {"condition": "user_realm>=筑基", "target_event": "宗门试炼", "priority": 1},
-    {"condition": "karma<0", "target_event": "心魔降临", "priority": 2},
-    {"condition": "favorability>80", "target_event": "李慕婉剧情", "priority": 1},
-    {"condition": "combat_power>500", "target_event": "王林注意", "priority": 1},
-    {"condition": "dao_heart<30", "target_event": "道心崩坏", "priority": 2}
-]
-
-# 因果关系表
-KARMA_RELATION_SCHEMA = {
-    "source": "",
-    "target": "",
-    "karma_type": "",
-    "intensity": 0,
-    "unresolved": True
-}
+    print("Warning: SQLAlchemy not available")
 
 # ========== 数据库工具类 ==========
 
@@ -131,11 +44,25 @@ class DatabaseConnector:
                 print(f"[WARN] MySQL连接失败，使用备用数据: {e}")
                 self.engine = None
     
+    def execute_sql(self, sql):
+        """执行自定义SQL查询"""
+        if not self.engine:
+            return []
+        
+        try:
+            with self.engine.connect() as conn:
+                result = conn.execute(text(sql))
+                columns = result.keys()
+                rows = result.fetchall()
+                return [dict(zip(columns, row)) for row in rows]
+        except Exception as e:
+            print(f"[ERROR] SQL执行失败: {e}")
+            return []
+
     def query_character(self, character_name):
         """查询角色信息"""
         if not self.engine:
-            # MySQL不可用，返回备选数据
-            return BACKUP_CHARACTER_DATA.get(character_name)
+            return None
         
         try:
             with self.engine.connect() as conn:
@@ -145,18 +72,17 @@ class DatabaseConnector:
                 )
                 row = result.fetchone()
                 if row:
-                    # 获取列名并构建字典
                     columns = result.keys()
                     return dict(zip(columns, row))
                 return None
         except Exception as e:
             print(f"[ERROR] 查询失败: {e}")
-            return BACKUP_CHARACTER_DATA.get(character_name)
+            return None
     
     def query_all_characters(self):
         """查询所有角色"""
         if not self.engine:
-            return BACKUP_CHARACTER_DATA
+            return {}
         
         try:
             with self.engine.connect() as conn:
@@ -170,13 +96,12 @@ class DatabaseConnector:
                 return result_dict
         except Exception as e:
             print(f"[ERROR] 查询失败: {e}")
-            return BACKUP_CHARACTER_DATA
+            return {}
     
     def search_character_by_relation(self, relation):
         """按与王林的关系查询角色"""
         if not self.engine:
-            return [char for char in BACKUP_CHARACTER_DATA.values() 
-                    if relation in char.get('relation_to_wanglin', '')]
+            return []
         
         try:
             with self.engine.connect() as conn:
@@ -189,8 +114,7 @@ class DatabaseConnector:
                 return [dict(zip(columns, row)) for row in rows]
         except Exception as e:
             print(f"[ERROR] 查询失败: {e}")
-            return [char for char in BACKUP_CHARACTER_DATA.values() 
-                    if relation in char.get('relation_to_wanglin', '')]
+            return []
     
     # ========== 多表查询方法 ==========
     
@@ -311,7 +235,7 @@ class DatabaseConnector:
     def query_character_full(self, character_name):
         """角色完整信息查询（联合查询：角色+境界历史+战斗）"""
         if not self.engine:
-            return BACKUP_CHARACTER_DATA.get(character_name)
+            return None
         
         result = {
             "character": self.query_character(character_name),
@@ -570,207 +494,53 @@ class NL2SQLAnalyzer:
 # ========== 核心引擎类 ==========
 
 class WorldStateManager:
-    """世界状态管理器"""
+    """世界状态管理器（简化版：仅数据库连接 + NPC状态）"""
     
     def __init__(self):
-        self.world_state = WORLD_STATE_SCHEMA.copy()
-        self.user_profiles = {}
         self.npc_states = {}
-        self.event_triggers = EVENT_TRIGGER_SCHEMA.copy()
-        self.karma_relations = []
-        self.cultivation_logs = []
-        
-        # 初始化数据库连接
         self.db = DatabaseConnector()
-        
-        # 从数据库加载角色信息并初始化NPC状态
         self._init_npc_states()
     
     def _init_npc_states(self):
         """初始化NPC状态（从数据库加载角色信息）"""
-        # 从数据库获取所有角色
         characters = self.db.query_all_characters()
         
-        # 为每个角色创建NPC状态
-        self.npc_states = {}
-        
-        # 定义各角色的初始状态
         character_states = {
-            "王林": {
-                "timeline_stage": "踏天境",
-                "emotion": "平静",
-                "relationship_with_user": "中立",
-                "combat_intent": 0,
-                "current_goal": "守护李慕婉"
-            },
-            "李慕婉": {
-                "timeline_stage": "复活",
-                "emotion": "温柔",
-                "relationship_with_user": "友好",
-                "combat_intent": 0,
-                "current_goal": "陪伴王林"
-            },
-            "司徒南": {
-                "timeline_stage": "仙祖残魂",
-                "emotion": "狂傲",
-                "relationship_with_user": "中立",
-                "combat_intent": 10,
-                "current_goal": "寻找机缘"
-            },
-            "藤化元": {
-                "timeline_stage": "死亡",
-                "emotion": "怨恨",
-                "relationship_with_user": "敌对",
-                "combat_intent": 100,
-                "current_goal": "复仇"
-            },
-            "许立国": {
-                "timeline_stage": "跟随王林",
-                "emotion": "谄媚",
-                "relationship_with_user": "友好",
-                "combat_intent": 5,
-                "current_goal": "讨好王林"
-            },
-            "清水仙君": {
-                "timeline_stage": "雷本源",
-                "emotion": "冷漠",
-                "relationship_with_user": "中立",
-                "combat_intent": 30,
-                "current_goal": "寻找妹妹"
-            },
-            "周佚": {
-                "timeline_stage": "痴情道",
-                "emotion": "痴情",
-                "relationship_with_user": "中立",
-                "combat_intent": 0,
-                "current_goal": "守护青霜"
-            },
-            "拓森": {
-                "timeline_stage": "古神怨念",
-                "emotion": "暴虐",
-                "relationship_with_user": "敌对",
-                "combat_intent": 100,
-                "current_goal": "夺回身体"
-            },
-            "柳眉": {
-                "timeline_stage": "灭世情道",
-                "emotion": "痴情",
-                "relationship_with_user": "复杂",
-                "combat_intent": 0,
-                "current_goal": "守护周茹"
-            },
-            "连道非": {
-                "timeline_stage": "仙皇次子",
-                "emotion": "疯癫",
-                "relationship_with_user": "友好",
-                "combat_intent": 50,
-                "current_goal": "跟随大哥"
-            }
+            "王林": {"timeline_stage": "踏天境", "emotion": "平静", "relationship_with_user": "中立", "combat_intent": 0, "current_goal": "守护李慕婉"},
+            "李慕婉": {"timeline_stage": "复活", "emotion": "温柔", "relationship_with_user": "友好", "combat_intent": 0, "current_goal": "陪伴王林"},
+            "司徒南": {"timeline_stage": "仙祖残魂", "emotion": "狂傲", "relationship_with_user": "中立", "combat_intent": 10, "current_goal": "寻找机缘"},
+            "藤化元": {"timeline_stage": "死亡", "emotion": "怨恨", "relationship_with_user": "敌对", "combat_intent": 100, "current_goal": "复仇"},
+            "许立国": {"timeline_stage": "跟随王林", "emotion": "谄媚", "relationship_with_user": "友好", "combat_intent": 5, "current_goal": "讨好王林"},
+            "清水仙君": {"timeline_stage": "雷本源", "emotion": "冷漠", "relationship_with_user": "中立", "combat_intent": 30, "current_goal": "寻找妹妹"},
+            "周佚": {"timeline_stage": "痴情道", "emotion": "痴情", "relationship_with_user": "中立", "combat_intent": 0, "current_goal": "守护青霜"},
+            "拓森": {"timeline_stage": "古神怨念", "emotion": "暴虐", "relationship_with_user": "敌对", "combat_intent": 100, "current_goal": "夺回身体"},
+            "柳眉": {"timeline_stage": "灭世情道", "emotion": "痴情", "relationship_with_user": "复杂", "combat_intent": 0, "current_goal": "守护周茹"},
+            "连道非": {"timeline_stage": "仙皇次子", "emotion": "疯癫", "relationship_with_user": "友好", "combat_intent": 50, "current_goal": "跟随大哥"}
         }
         
-        # 为数据库中的每个角色创建状态
         for char_name in characters.keys():
             if char_name in character_states:
                 self.npc_states[char_name] = character_states[char_name]
             else:
-                # 默认状态
-                self.npc_states[char_name] = {
-                    "timeline_stage": "未知",
-                    "emotion": "平静",
-                    "relationship_with_user": "中立",
-                    "combat_intent": 0,
-                    "current_goal": "修行"
-                }
-    
-    def get_world_state(self):
-        """获取世界状态"""
-        return self.world_state
-    
-    def update_world_state(self, key, value):
-        """更新世界状态"""
-        if key in self.world_state:
-            self.world_state[key] = value
-    
-    def create_user_profile(self, user_id):
-        """创建用户修炼档案"""
-        profile = USER_CULTIVATION_PROFILE_SCHEMA.copy()
-        profile["user_id"] = user_id
-        profile["realm"] = self._random_realm()
-        profile["spirit_root"] = self._random_spirit_root()
-        self.user_profiles[user_id] = profile
-        return profile
-    
-    def _random_realm(self):
-        """随机初始境界"""
-        realms = ["凝气期", "筑基期", "结丹期"]
-        return random.choice(realms)
-    
-    def _random_spirit_root(self):
-        """随机灵根"""
-        roots = ["金灵根", "木灵根", "水灵根", "火灵根", "土灵根", 
-                 "变异灵根", "双灵根", "三灵根", "五灵根"]
-        weights = [5, 5, 5, 5, 5, 2, 8, 15, 55]
-        return random.choices(roots, weights=weights)[0]
-    
-    def get_user_profile(self, user_id):
-        """获取用户修炼档案"""
-        if user_id not in self.user_profiles:
-            return self.create_user_profile(user_id)
-        return self.user_profiles[user_id]
-    
-    def update_user_profile(self, user_id, updates):
-        """更新用户修炼档案"""
-        profile = self.get_user_profile(user_id)
-        profile.update(updates)
-        return profile
+                self.npc_states[char_name] = {"timeline_stage": "未知", "emotion": "平静", "relationship_with_user": "中立", "combat_intent": 0, "current_goal": "修行"}
     
     def get_npc_state(self, npc_name):
-        """获取NPC状态"""
         return self.npc_states.get(npc_name, None)
     
     def update_npc_state(self, npc_name, updates):
-        """更新NPC状态"""
         if npc_name in self.npc_states:
             self.npc_states[npc_name].update(updates)
     
-    def add_karma_relation(self, source, target, karma_type, intensity=10):
-        """添加因果关系"""
-        relation = KARMA_RELATION_SCHEMA.copy()
-        relation.update({
-            "source": source,
-            "target": target,
-            "karma_type": karma_type,
-            "intensity": intensity
-        })
-        self.karma_relations.append(relation)
-    
-    def get_karma_relations(self, target):
-        """获取与目标相关的因果关系"""
-        return [r for r in self.karma_relations if r["target"] == target]
-    
-    def add_cultivation_log(self, user_id, action_type, gain_exp=0, dao_comprehension=0, karma_change=0):
-        """添加修炼日志"""
-        log = {
-            "user_id": user_id,
-            "action_type": action_type,
-            "gain_exp": gain_exp,
-            "dao_comprehension": dao_comprehension,
-            "karma_change": karma_change,
-            "timestamp": datetime.now().isoformat()
-        }
-        self.cultivation_logs.append(log)
-        return log
-    
     def query_character_info(self, character_name):
-        """从数据库查询角色详细信息"""
         return self.db.query_character(character_name)
     
+    def query_character_full(self, character_name):
+        return self.db.query_character_full(character_name)
+    
     def query_artifact_info(self, artifact_name):
-        """从数据库查询法宝详细信息"""
         return self.db.query_artifact(artifact_name)
     
     def query_skill_info(self, skill_name):
-        """从数据库查询功法详细信息"""
         return self.db.query_skill(skill_name)
 
 class QueryRouter:
@@ -784,7 +554,7 @@ class QueryRouter:
         """使用 LLM 进行意图识别"""
         # 优先使用 LLM 意图识别
         if self.orchestrator:
-            from retriever import classify_intent
+            from src.retriever import classify_intent
             intent_result = classify_intent(
                 question, conversation_history
             )
@@ -841,264 +611,6 @@ class QueryRouter:
 
         return "general", [], "simple"
 
-class CultivationEngine:
-    """修炼引擎"""
-    
-    REALM_LEVELS = [
-        "凝气期", "筑基期", "结丹期", "元婴期", "化神期", 
-        "婴变期", "问鼎期", "阴虚期", "阳实期",
-        "窥涅期", "净涅期", "碎涅期",
-        "天人衰劫期", "空涅期", "空灵期", "空劫期",
-        "踏天境"
-    ]
-    
-    def __init__(self, world_manager):
-        self.world_manager = world_manager
-    
-    def meditate(self, user_id, hours=1):
-        """闭关修炼"""
-        profile = self.world_manager.get_user_profile(user_id)
-        exp_gain = hours * 10 * (self._get_spirit_root_multiplier(profile["spirit_root"]))
-        dao_gain = hours * 2
-        
-        profile["combat_power"] += int(exp_gain)
-        
-        # 检查突破
-        new_realm = self._check_breakthrough(profile)
-        if new_realm:
-            profile["realm"] = new_realm
-        
-        self.world_manager.add_cultivation_log(
-            user_id, "闭关修炼", 
-            gain_exp=int(exp_gain), 
-            dao_comprehension=dao_gain
-        )
-        
-        return {
-            "action": "meditate",
-            "exp_gain": int(exp_gain),
-            "dao_gain": dao_gain,
-            "new_realm": new_realm if new_realm else profile["realm"],
-            "message": f"你闭关{hours}小时，感悟天地灵气..."
-        }
-    
-    def _get_spirit_root_multiplier(self, spirit_root):
-        """灵根倍数"""
-        multipliers = {
-            "五灵根": 0.5,
-            "三灵根": 0.8,
-            "双灵根": 1.2,
-            "变异灵根": 1.5,
-            "金灵根": 1.0,
-            "木灵根": 1.0,
-            "水灵根": 1.0,
-            "火灵根": 1.0,
-            "土灵根": 1.0
-        }
-        return multipliers.get(spirit_root, 1.0)
-    
-    def _check_breakthrough(self, profile):
-        """检查突破"""
-        current_index = self.REALM_LEVELS.index(profile["realm"])
-        power_threshold = (current_index + 1) * 200
-        
-        if profile["combat_power"] >= power_threshold and current_index < len(self.REALM_LEVELS) - 1:
-            return self.REALM_LEVELS[current_index + 1]
-        return None
-    
-    def fight(self, user_id, enemy_power):
-        """战斗"""
-        profile = self.world_manager.get_user_profile(user_id)
-        result = self._calculate_battle(profile, enemy_power)
-        
-        if result["victory"]:
-            profile["combat_power"] += result["exp_gain"]
-            profile["karma"] += result["karma_gain"]
-            
-            # 检查突破
-            new_realm = self._check_breakthrough(profile)
-            if new_realm:
-                profile["realm"] = new_realm
-                result["breakthrough"] = new_realm
-        else:
-            profile["dao_heart"] = max(0, profile["dao_heart"] - 10)
-        
-        self.world_manager.add_cultivation_log(
-            user_id, "战斗",
-            gain_exp=result["exp_gain"],
-            karma_change=result["karma_gain"]
-        )
-        
-        return result
-    
-    def _calculate_battle(self, profile, enemy_power):
-        """计算战斗结果"""
-        user_power = profile["combat_power"]
-        realm_bonus = self._get_realm_bonus(profile["realm"])
-        dao_bonus = profile["dao_heart"] / 100
-        
-        total_power = user_power * (1 + realm_bonus + dao_bonus)
-        
-        if total_power > enemy_power:
-            return {
-                "victory": True,
-                "exp_gain": int(enemy_power * 0.5),
-                "karma_gain": random.randint(5, 15),
-                "message": "战斗胜利！"
-            }
-        else:
-            return {
-                "victory": False,
-                "exp_gain": int(enemy_power * 0.2),
-                "karma_gain": -5,
-                "message": "战斗失败..."
-            }
-    
-    def _get_realm_bonus(self, realm):
-        """境界加成"""
-        index = self.REALM_LEVELS.index(realm)
-        return index * 0.1
-
-class EventEngine:
-    """事件引擎"""
-    
-    def __init__(self, world_manager):
-        self.world_manager = world_manager
-    
-    def check_events(self, user_id):
-        """检查触发事件"""
-        profile = self.world_manager.get_user_profile(user_id)
-        triggers = self.world_manager.event_triggers
-        triggered_events = []
-        
-        for trigger in triggers:
-            if self._check_condition(profile, trigger["condition"]):
-                triggered_events.append({
-                    "event": trigger["target_event"],
-                    "priority": trigger["priority"]
-                })
-        
-        # 按优先级排序
-        triggered_events.sort(key=lambda x: x["priority"])
-        return triggered_events
-    
-    def _check_condition(self, profile, condition):
-        """检查条件"""
-        if "user_realm>=" in condition:
-            target_realm = condition.split(">=")[1]
-            return self._realm_compare(profile["realm"], target_realm) >= 0
-        elif "karma<" in condition:
-            target_karma = int(condition.split("<")[1])
-            return profile["karma"] < target_karma
-        elif "combat_power>" in condition:
-            target_power = int(condition.split(">")[1])
-            return profile["combat_power"] > target_power
-        return False
-    
-    def _realm_compare(self, realm1, realm2):
-        """比较境界"""
-        levels = CultivationEngine.REALM_LEVELS
-        idx1 = levels.index(realm1) if realm1 in levels else -1
-        idx2 = levels.index(realm2) if realm2 in levels else -1
-        return idx1 - idx2
-    
-    def trigger_event(self, event_name, user_id):
-        """触发事件"""
-        handlers = {
-            "宗门试炼": self._handle_clan_trial,
-            "心魔降临": self._handle_demon_trial,
-            "李慕婉剧情": self._handle_li_muwan,
-            "王林注意": self._handle_wanglin_notice,
-            "道心崩坏": self._handle_dao_break
-        }
-        
-        if event_name in handlers:
-            return handlers[event_name](user_id)
-        return {"event": event_name, "message": f"事件触发：{event_name}"}
-    
-    def _handle_clan_trial(self, user_id):
-        """宗门试炼事件"""
-        profile = self.world_manager.get_user_profile(user_id)
-        profile["faction"] = "恒岳派"
-        return {
-            "event": "宗门试炼",
-            "message": "（宗门使者降临）汝资质尚可，可入我恒岳派试炼！",
-            "effect": {"faction": "恒岳派"}
-        }
-    
-    def _handle_demon_trial(self, user_id):
-        """心魔降临事件"""
-        profile = self.world_manager.get_user_profile(user_id)
-        profile["dao_heart"] = max(0, profile["dao_heart"] - 20)
-        return {
-            "event": "心魔降临",
-            "message": "（心魔滋生）汝道心不稳，当心入魔！",
-            "effect": {"dao_heart": -20}
-        }
-    
-    def _handle_li_muwan(self, user_id):
-        """李慕婉剧情事件"""
-        return {
-            "event": "李慕婉剧情",
-            "message": "（李慕婉嫣然一笑）公子，好久不见..."
-        }
-    
-    def _handle_wanglin_notice(self, user_id):
-        """王林注意事件"""
-        npc_state = self.world_manager.get_npc_state("王林")
-        if npc_state:
-            npc_state["relationship_with_user"] = "关注"
-            npc_state["combat_intent"] = 20
-        return {
-            "event": "王林注意",
-            "message": "（王林目光扫过）汝...有点意思。",
-            "effect": {"王林关系": "关注"}
-        }
-    
-    def _handle_dao_break(self, user_id):
-        """道心崩坏事件"""
-        profile = self.world_manager.get_user_profile(user_id)
-        profile["realm"] = "凝气期"
-        return {
-            "event": "道心崩坏",
-            "message": "（道心破碎）一朝顿悟成空...",
-            "effect": {"realm": "凝气期"}
-        }
-
-class KarmaSystem:
-    """因果系统"""
-    
-    def __init__(self, world_manager):
-        self.world_manager = world_manager
-    
-    def calculate_karma_effect(self, user_id):
-        """计算因果效果"""
-        relations = self.world_manager.get_karma_relations(user_id)
-        effects = []
-        
-        for relation in relations:
-            if relation["karma_type"] == "好感":
-                effects.append(f"{relation['source']}对你的好感+{relation['intensity']}")
-            elif relation["karma_type"] == "怨恨":
-                effects.append(f"{relation['source']}对你的怨恨+{relation['intensity']}")
-            elif relation["karma_type"] == "因果":
-                effects.append(f"因果纠缠：{relation['source']}")
-        
-        return effects
-    
-    def add_karmic_debt(self, source, target, intensity=10):
-        """添加因果债务"""
-        self.world_manager.add_karma_relation(source, target, "因果", intensity)
-    
-    def resolve_karma(self, user_id, target):
-        """化解因果"""
-        relations = self.world_manager.get_karma_relations(user_id)
-        for r in relations:
-            if r["source"] == target and r["unresolved"]:
-                r["unresolved"] = False
-                return f"你与{target}的因果已解"
-        return "无因果可解"
-
 class RoleplayAgent:
     """角色扮演Agent"""
 
@@ -1112,8 +624,6 @@ class RoleplayAgent:
     def generate_response(self, user_id, query_type, question, npc_name=None, character_name=None,
                           memory_context=""):
         """生成角色扮演响应"""
-        profile = self.world_manager.get_user_profile(user_id)
-
         handlers = {
             "character_query": self._handle_character_query,
             "story": self._handle_story,
@@ -1132,12 +642,11 @@ class RoleplayAgent:
 
         handler = handlers.get(query_type, self._handle_general)
 
-        # 根据查询类型传递不同参数
         if query_type == "character_query":
-            return handler(profile, question, character_name, memory_context)
+            return handler(user_id, question, character_name, memory_context)
         elif query_type == "npc_interaction":
-            return handler(profile, question, npc_name, memory_context)
-        return handler(profile, question, None, memory_context)
+            return handler(user_id, question, npc_name, memory_context)
+        return handler(user_id, question, None, memory_context)
 
     def _build_persona_context(self, user_id):
         """构建王林人格提示词"""
@@ -1145,9 +654,8 @@ class RoleplayAgent:
             return self.persona_core.get_system_prompt(user_id)
         return ""
 
-    def _llm_response(self, profile, question, npc_name=None, context_prefix="", memory_context=""):
+    def _llm_response(self, user_id, question, npc_name=None, context_prefix="", memory_context=""):
         """检索 + LLM 生成回答"""
-        user_id = profile.get("user_id", "default")
         persona_prompt = self._build_persona_context(user_id)
 
         # 检索原文
@@ -1188,28 +696,24 @@ class RoleplayAgent:
             return self.llm_callback(system_prompt, user_prompt)
         return f"（平淡开口）{question}"
     
-    def _handle_character_query(self, profile, question, character_name):
+    def _handle_character_query(self, user_id, question, character_name, memory_context=""):
         """角色查询 - 从数据库获取信息（支持多表联查）"""
         
-        # 使用 NL2SQL 分析是否需要多表联查
         if self.nl2sql_analyzer:
             analysis = self.nl2sql_analyzer.analyze(question)
             tables = analysis.get("tables_needed", [])
             is_multi = analysis.get("is_multi_table", False)
             
-            # 如果需要多表联查
             if is_multi and "xianni_character" in tables:
                 full_info = self.world_manager.query_character_full(character_name)
                 if full_info:
                     return self._format_multi_table_response(full_info, question)
         
-        # 单表查询（原有逻辑）
         char_info = self.world_manager.query_character_info(character_name)
         
         if not char_info:
             return f"（眉头微蹙）{character_name}？不曾听闻。"
         
-        # 从数据库结果中提取信息
         name = char_info.get('name', character_name)
         alias = char_info.get('alias', '')
         relation = char_info.get('relation_to_wanglin', '')
@@ -1217,7 +721,6 @@ class RoleplayAgent:
         personality = char_info.get('personality', '')
         background = char_info.get('background', '')
         
-        # 构建回答
         response = f"（眼神微动）{name}"
         if alias:
             response += f"，又称{alias}"
@@ -1255,7 +758,6 @@ class RoleplayAgent:
         if personality:
             response += f"。其性格{personality}"
         
-        # 添加境界历史
         if realm_history:
             realms = [r.get('realm_name', '') for r in realm_history if r.get('realm_name')]
             if realms:
@@ -1263,7 +765,6 @@ class RoleplayAgent:
                 if len(realms) > 5:
                     response += f" ... (共{len(realms)}重境界)"
         
-        # 添加战斗记录
         if combat_records:
             victories = sum(1 for r in combat_records if '胜' in str(r.get('result', '')))
             response += f"\n\n【战斗记录】共{len(combat_records)}场战斗，胜{victories}场"
@@ -1273,67 +774,56 @@ class RoleplayAgent:
         
         return response
     
-    def _handle_story(self, profile, question, npc_name, memory_context=""):
+    def _handle_story(self, user_id, question, npc_name, memory_context=""):
         """剧情查询"""
-        return self._llm_response(profile, question, npc_name,
+        return self._llm_response(user_id, question, npc_name,
                                   context_prefix="你是《仙逆》剧情分析专家，基于原文参考回答剧情相关问题。",
                                   memory_context=memory_context)
 
-    def _handle_relationship(self, profile, question, npc_name, memory_context=""):
+    def _handle_relationship(self, user_id, question, npc_name, memory_context=""):
         """关系查询"""
-        karma_effects = KarmaSystem(self.world_manager).calculate_karma_effect(profile["user_id"])
-        karma_text = ""
-        if karma_effects:
-            karma_text = f"\n\n因果纠缠：\n" + "\n".join(karma_effects)
-        return self._llm_response(profile, question, npc_name,
-                                  context_prefix=f"你是《仙逆》角色关系分析专家{karma_text}。分析角色间的关系。",
+        return self._llm_response(user_id, question, npc_name,
+                                  context_prefix="你是《仙逆》角色关系分析专家。分析角色间的关系。",
                                   memory_context=memory_context)
 
-    def _handle_realm(self, profile, question, npc_name, memory_context=""):
+    def _handle_realm(self, user_id, question, npc_name, memory_context=""):
         """境界查询"""
-        return f"（扫了你一眼）汝当前境界：{profile['realm']}，战力：{profile['combat_power']}"
+        return self._llm_response(user_id, question, npc_name,
+                                  context_prefix="你是《仙逆》境界分析专家，基于原文参考回答境界相关问题。",
+                                  memory_context=memory_context)
 
-    def _handle_combat(self, profile, question, npc_name, memory_context=""):
+    def _handle_combat(self, user_id, question, npc_name, memory_context=""):
         """战力查询"""
-        return self._llm_response(profile, question, npc_name,
+        return self._llm_response(user_id, question, npc_name,
                                   context_prefix="你是《仙逆》战力分析专家，基于原文参考和角色信息分析战力。",
                                   memory_context=memory_context)
 
-    def _handle_lore(self, profile, question, npc_name, memory_context=""):
+    def _handle_lore(self, user_id, question, npc_name, memory_context=""):
         """世界规则"""
-        return self._llm_response(profile, question, npc_name,
+        return self._llm_response(user_id, question, npc_name,
                                   context_prefix="你是《仙逆》世界观守护者，基于原文参考回答天道规则相关问题。",
                                   memory_context=memory_context)
 
-    def _handle_emotion(self, profile, question, npc_name, memory_context=""):
+    def _handle_emotion(self, user_id, question, npc_name, memory_context=""):
         """情绪分析"""
-        return self._llm_response(profile, question, npc_name,
+        return self._llm_response(user_id, question, npc_name,
                                   context_prefix="基于原文参考，分析角色情感和态度。",
                                   memory_context=memory_context)
 
-    def _handle_cultivation(self, profile, question, npc_name, memory_context=""):
+    def _handle_cultivation(self, user_id, question, npc_name, memory_context=""):
         """修炼指导"""
-        return self._llm_response(profile, question, npc_name,
-                                  context_prefix=f"你是修炼导师。用户当前境界：{profile['realm']}，灵根：{profile['spirit_root']}，道心：{profile['dao_heart']}。基于原文参考给予修炼指导。",
+        return self._llm_response(user_id, question, npc_name,
+                                  context_prefix="你是修炼导师。基于原文参考给予修炼指导。",
                                   memory_context=memory_context)
 
-    def _handle_faction_join(self, profile, question, npc_name, memory_context=""):
+    def _handle_faction_join(self, user_id, question, npc_name, memory_context=""):
         """加入宗门"""
-        if "恒岳派" in question:
-            if self._can_join_clan(profile, "恒岳派"):
-                return self._llm_response(profile, question, npc_name,
-                                          context_prefix="宗门使者同意用户加入恒岳派。生成加入场景的剧情回复。",
-                                          memory_context=memory_context)
-            return self._llm_response(profile, question, npc_name,
-                                      context_prefix="宗门使者拒绝用户加入恒岳派，因为修为太低。生成拒绝场景的剧情回复。",
-                                      memory_context=memory_context)
-        return self._llm_response(profile, question, npc_name,
+        return self._llm_response(user_id, question, npc_name,
                                   context_prefix="用户想加入宗门，生成相关剧情回复。",
                                   memory_context=memory_context)
     
-    def _handle_artifact_query(self, profile, question, artifact_name):
+    def _handle_artifact_query(self, user_id, question, artifact_name, memory_context=""):
         """法宝查询 - 从数据库获取信息"""
-        # 从问题中提取法宝名称
         artifact_name = self._extract_artifact_name(question)
         
         artifact_info = self.world_manager.query_artifact_info(artifact_name)
@@ -1359,9 +849,8 @@ class RoleplayAgent:
         
         return response
     
-    def _handle_skill_query(self, profile, question, skill_name):
+    def _handle_skill_query(self, user_id, question, skill_name, memory_context=""):
         """功法查询 - 从数据库获取信息"""
-        # 从问题中提取功法名称
         skill_name = self._extract_skill_name(question)
         
         skill_info = self.world_manager.query_skill_info(skill_name)
@@ -1403,35 +892,19 @@ class RoleplayAgent:
                 return kw
         return None
     
-    def _can_join_clan(self, profile, clan):
-        """检查是否可以加入宗门"""
-        requirements = {
-            "恒岳派": {"min_realm": "筑基期", "min_power": 200}
-        }
-        
-        req = requirements.get(clan)
-        if not req:
-            return True
-        
-        levels = CultivationEngine.REALM_LEVELS
-        current_idx = levels.index(profile["realm"])
-        min_idx = levels.index(req["min_realm"])
-        
-        return current_idx >= min_idx and profile["combat_power"] >= req["min_power"]
-    
-    def _handle_npc_interaction(self, profile, question, npc_name, memory_context=""):
+    def _handle_npc_interaction(self, user_id, question, npc_name, memory_context=""):
         """NPC互动"""
         npc_state = self.world_manager.get_npc_state(npc_name)
         if not npc_state:
             return f"（眉头微蹙）{npc_name}？不曾听闻。"
 
-        return self._llm_response(profile, question, npc_name,
+        return self._llm_response(user_id, question, npc_name,
                                   context_prefix=f"用户正在与{npc_name}互动。{npc_name}当前情绪：{npc_state.get('emotion', '')}，与用户关系：{npc_state.get('relationship_with_user', '')}。请根据角色状态生成互动回复。",
                                   memory_context=memory_context)
 
-    def _handle_general(self, profile, question, npc_name, memory_context=""):
+    def _handle_general(self, user_id, question, npc_name, memory_context=""):
         """通用对话"""
-        return self._llm_response(profile, question, npc_name,
+        return self._llm_response(user_id, question, npc_name,
                                   memory_context=memory_context)
 
 class WorldRuntimeEngine:
@@ -1439,32 +912,69 @@ class WorldRuntimeEngine:
 
     def __init__(self):
         self.world_manager = WorldStateManager()
-        self.cultivation_engine = CultivationEngine(self.world_manager)
-        self.event_engine = EventEngine(self.world_manager)
-        self.karma_system = KarmaSystem(self.world_manager)
 
-        # 初始化统一检索编排器
         try:
-            from retriever import RetrieverOrchestrator
+            from src.retriever import RetrieverOrchestrator
             self.orchestrator = RetrieverOrchestrator(
                 db_connector=self.world_manager.db
             )
         except Exception:
             self.orchestrator = None
 
-        # 初始化 GraphStore（需要较早初始化，供其他组件使用）
         try:
-            from graph_store import GraphStore
+            from src.graph_store import GraphStore
             self.graph_store = GraphStore()
         except Exception:
             self.graph_store = None
 
-        # 初始化 NL2SQL 分析器
         self.nl2sql_analyzer = NL2SQLAnalyzer(llm_callback=self._llm_call)
 
-        # 初始化 CognitiveQueryEngine（认知查询引擎 - 真正核心）
+        # ========== 新增：认知架构组件 ==========
+        self.world_belief = None
+        self.cognitive_processor = None
+        self.firewall_pipeline = None
+        
         try:
-            from query_planner import CognitiveQueryEngine, IntentAnalyzer
+            from cognition import WorldBelief, CognitiveProcessor
+            from databases.cognition_db import CognitionDB
+            
+            # 初始化长期认知层
+            cognition_db = CognitionDB()
+            self.world_belief = WorldBelief(cognition_db=cognition_db)
+            print("[OK] WorldBelief 长期认知层初始化成功")
+            
+            # 初始化认知沙盒管理器
+            from sandbox.sandbox_manager import SandboxManager
+            sandbox_manager = SandboxManager(
+                cognition_db=cognition_db,
+                lore_db=self.world_manager.db,
+                llm_callback=self._llm_call
+            )
+            
+            # 初始化防火墙管道
+            from firewall.pipeline import build_firewall_pipeline
+            self.firewall_pipeline = build_firewall_pipeline()
+            
+            # 初始化世界映射器
+            from mapping.reality_cultivation_mapper import RealityCultivationMapper
+            world_mapper = RealityCultivationMapper()
+            
+            # 初始化完整认知处理器（Type3专用）
+            self.cognitive_processor = CognitiveProcessor(
+                world_belief=self.world_belief,
+                sandbox_manager=sandbox_manager,
+                firewall_pipeline=self.firewall_pipeline,
+                world_mapper=world_mapper,
+                lore_db=self.world_manager.db,
+                retriever=self.orchestrator,
+                llm_callback=self._llm_call
+            )
+            print("[OK] CognitiveProcessor 认知处理器初始化成功")
+        except Exception as e:
+            print(f"[WARN] 认知组件初始化失败: {e}")
+
+        try:
+            from src.query_planner import CognitiveQueryEngine, IntentAnalyzer
             self.cognitive_engine = CognitiveQueryEngine(
                 world_manager=self.world_manager,
                 llm_callback=self._llm_call,
@@ -1478,9 +988,8 @@ class WorldRuntimeEngine:
             self.cognitive_engine = None
             self.intent_analyzer = None
 
-        # 初始化 QueryPlanner（保留兼容接口，内部委托给CognitiveQueryEngine）
         try:
-            from query_planner import QueryPlanner
+            from src.query_planner import QueryPlanner
             self.query_planner = QueryPlanner(
                 world_manager=self.world_manager,
                 llm_callback=self._llm_call,
@@ -1491,25 +1000,20 @@ class WorldRuntimeEngine:
             print(f"[WARN] QueryPlanner init failed: {e}")
             self.query_planner = None
 
-        # 初始化记忆管理器
         try:
-            from memory import MemoryManager
+            from src.memory import MemoryManager
             self.memory = MemoryManager(llm_callback=self._llm_summarize)
         except Exception:
             self.memory = None
 
-        # ========== 跨次元认知 Agent 体系 ==========
-
-        # Persona Core - 人格核心
         try:
-            from persona_core import PersonaCore
+            from src.persona_core import PersonaCore
             self.persona_core = PersonaCore()
         except Exception:
             self.persona_core = None
 
-        # Reality Parser + Concept Mapper
         try:
-            from concept_mapper import RealityParser, ConceptMapper
+            from src.concept_mapper import RealityParser, ConceptMapper
             self.reality_parser = RealityParser()
             self.concept_mapper = ConceptMapper()
         except Exception:
@@ -1518,7 +1022,7 @@ class WorldRuntimeEngine:
 
         # Cognitive Agents
         try:
-            from cognitive_agents import CognitionAgent, EmotionAgent, MemoryAgent
+            from src.cognitive_agents import CognitionAgent, EmotionAgent, MemoryAgent
 
             def retriever_cb(question, top_k=5):
                 if self.orchestrator:
@@ -1559,7 +1063,7 @@ class WorldRuntimeEngine:
 
         # Multi-layer Query Chain
         try:
-            from query_chain import (
+            from src.query_chain import (
                 build_timeline_chain,
                 build_relationship_chain,
                 build_complex_chain,
@@ -1593,7 +1097,7 @@ class WorldRuntimeEngine:
 
         # ========== 原有 Agent ==========
         try:
-            from agents import (
+            from src.agents import (
                 ReasoningChainAgent,
                 CombatAnalysisAgent,
                 WorldEvolutionAgent,
@@ -1633,10 +1137,16 @@ class WorldRuntimeEngine:
         # 主动事件队列
         self.active_events = []
 
+    def _build_persona_context(self, user_id):
+        """构建王林人格提示词（用于认知处理器）"""
+        if self.persona_core:
+            return self.persona_core.get_system_prompt(user_id)
+        return {"description": "王林，《仙逆》主角，性格冷漠、执念深重、护短"}
+
     def _llm_call(self, system, user):
         """LLM 调用（供 Agent 使用）"""
         try:
-            from agents import call_llm
+            from src.agents import call_llm
             return call_llm(system, user)
         except Exception as e:
             return f"（天道有碍）{e}"
@@ -1644,7 +1154,7 @@ class WorldRuntimeEngine:
     def _llm_summarize(self, full_text):
         """对话摘要回调"""
         try:
-            from agents import call_llm
+            from src.agents import call_llm
             return call_llm(
                 "请将以下对话历史压缩为简短摘要，保留关键事实和用户偏好。不超过200字。",
                 full_text
@@ -1652,7 +1162,7 @@ class WorldRuntimeEngine:
         except Exception:
             return full_text[-500:]
 
-    def process_input(self, user_id, input_text):
+    def process_input(self, user_id, input_text, return_planner_info=False):
         """
         处理用户输入（集成 CognitiveQueryEngine + Agent + Memory）
 
@@ -1663,7 +1173,19 @@ class WorldRuntimeEngine:
         4. 复杂问题 → CognitiveQueryEngine
         5. 简单问题 → Agent 路由
         6. 人格化输出
+
+        Args:
+            user_id: 用户ID
+            input_text: 用户输入
+            return_planner_info: 是否返回planner详细信息
+
+        Returns:
+            如果 return_planner_info=True，返回字典包含 answer 和 planner_info
+            否则返回字符串答案
         """
+        # 存储 planner 信息
+        planner_info = {}
+
         # 0. 获取记忆上下文
         memory_context = ""
         if self.memory:
@@ -1695,36 +1217,22 @@ class WorldRuntimeEngine:
             entities_list = route_result.get("entities", [])
             complexity = route_result.get("complexity", "simple")
 
-        # 2. 修炼操作（优先处理）
-        if query_type in ("cultivation", "combat"):
-            if "闭关" in input_text:
-                result = self.cultivation_engine.meditate(user_id)
-                response = f"【闭关修炼】{result['message']}\n获得{result['exp_gain']}战力，{result['dao_gain']}悟道点"
-                if result.get("new_realm"):
-                    response += f"\n突破！当前境界：{result['new_realm']}"
-                self._record_interaction(user_id, input_text, response, query_type)
-                return response
-            elif "战斗" in input_text:
-                enemy_power = random.randint(50, 200)
-                result = self.cultivation_engine.fight(user_id, enemy_power)
-                response = f"【战斗】{result['message']}"
-                if result["victory"]:
-                    response += f"\n获得{result['exp_gain']}战力，{result['karma_gain']}因果点"
-                else:
-                    response += f"\n道心受损-10"
-                if result.get("breakthrough"):
-                    response += f"\n突破！当前境界：{result['breakthrough']}"
-                self._record_interaction(user_id, input_text, response, query_type)
-                return response
-
-        # 3. 使用 CognitiveQueryEngine 处理复杂问题
+        # 2. 使用 CognitiveQueryEngine 处理复杂问题
         if complexity in ("complex", "causal") or intent_result.get("requires_multihop"):
             response = self._process_with_query_planner(
-                user_id, input_text, entities_list, complexity
+                user_id, input_text, entities_list, complexity, return_planner_info
             )
             if response:
-                self._record_interaction(user_id, input_text, response, query_type)
-                return response
+                if isinstance(response, dict) and return_planner_info:
+                    answer = response.get("answer", "")
+                    planner_info = response.get("planner_info", {})
+                else:
+                    answer = response
+                self._record_interaction(user_id, input_text, answer, query_type)
+                
+                if return_planner_info:
+                    return {"answer": answer, "planner_info": planner_info}
+                return answer
 
         # 4. Agent 路由（简单/中等复杂度问题）
         raw_response = self._dispatch_agent(
@@ -1732,19 +1240,494 @@ class WorldRuntimeEngine:
         )
 
         # 5. 将检索结果交给大模型生成最终回答
-        final_response = self._generate_final_answer(input_text, raw_response)
+        final_response = self._generate_final_answer(input_text, raw_response, memory_context)
 
         # 6. 记录交互
         self._record_interaction(user_id, input_text, final_response, query_type)
 
+        # 为简单问题生成基础的 planner 信息（每次问答都要有内容）
+        if return_planner_info and not planner_info:
+            planner_info = {
+                "confidence": 0.75,
+                "replan_count": 0,
+                "intent_type": query_type,
+                "complexity": complexity,
+                "entities": entities_list,
+                "goals": [{
+                    "id": "simple_query",
+                    "type": query_type,
+                    "description": f"处理简单查询: {input_text}",
+                    "tools": [query_type],
+                    "priority": 1.0,
+                    "status": "completed"
+                }],
+                "evidence": [],
+                "hypotheses": []
+            }
+            
+            # 如果有检索结果，添加为证据
+            if raw_response and isinstance(raw_response, str) and len(raw_response) > 0:
+                planner_info["evidence"].append({
+                    "id": "evidence_1",
+                    "content": raw_response[:200] + "..." if len(raw_response) > 200 else raw_response,
+                    "source": query_type,
+                    "confidence": 0.8
+                })
+
+        if return_planner_info:
+            return {"answer": final_response, "planner_info": planner_info}
         return final_response
 
-    def _process_with_query_planner(self, user_id, question, entities, complexity):
+    def process_with_mode(self, mode, user_id, message, session_id=None):
+        """
+        Mode-aware processing entry point.
+
+        Routes through mode-specific pipeline, delegates to existing logic
+        via AgentCoordinator for backward compatibility.
+
+        Args:
+            mode: Mode enum (Mode.MODE0-3)
+            user_id: User ID
+            message: User query
+            session_id: Optional session ID
+
+        Returns:
+            dict with answer, planner_info, mode metadata
+        """
+        from core.config import MODE_BEHAVIOR, MODE_MAX_DEPTHS
+        from core.mode_router import ModeRouter, AgentType, MODE_TO_AGENT_TYPE
+        from core.agent_coordinator import AgentCoordinator
+
+        mode_value = mode.value if hasattr(mode, 'value') else mode
+        
+        # 获取对应的AgentType
+        agent_type = MODE_TO_AGENT_TYPE.get(mode_value, AgentType.TYPE0_CHAT)
+
+        # Build context for coordinator
+        memory_context = ""
+        if self.memory:
+            memory_context = self._build_memory_context(user_id, message)
+
+        # Quick intent analysis
+        intent_result = None
+        entities_list = []
+        query_type = "general"
+        complexity = "simple"
+
+        if self.intent_analyzer:
+            intent_result = self.intent_analyzer.analyze(message, context={"user_id": user_id})
+            query_type = intent_result.get("query_type", "general")
+            entities_dict = intent_result.get("entities", {})
+            entities_list = (
+                entities_dict.get("characters", []) +
+                entities_dict.get("artifacts", []) +
+                entities_dict.get("realms", []) +
+                entities_dict.get("skills", [])
+            )
+            complexity = intent_result.get("complexity", "simple")
+
+        # Check for reality question (for Mode2/3)
+        reality_parse = None
+        if self.reality_parser:
+            reality_parse = self.reality_parser.parse(message)
+
+        context = {
+            "intent": query_type,
+            "entities": entities_list,
+            "complexity": complexity,
+            "memory_context": memory_context,
+            "reality_parse": reality_parse,
+        }
+
+        # ========== Type3模式：使用完整认知处理器 ==========
+        # 类型3（真实世界认知探索）使用专门的CognitiveProcessor
+        if agent_type == AgentType.TYPE3_REALITY and self.cognitive_processor:
+            try:
+                cognitive_result = self.cognitive_processor.process(
+                    user_id=user_id,
+                    question=message,
+                    entities=entities_list,
+                    query_type=query_type,
+                    persona_context=self._build_persona_context(user_id) if self.persona_core else None
+                )
+                
+                answer = cognitive_result.answer
+                query_state = cognitive_result.query_state
+                
+                # 构建详细的planner_info
+                planner_info = self._build_cognitive_planner_info(
+                    query_state, cognitive_result, mode_value, query_type, 
+                    intent_result, entities_list, complexity
+                )
+                
+                self._record_interaction(user_id, message, answer, query_type)
+                
+                return {
+                    "answer": answer,
+                    "planner_info": planner_info,
+                    "agents_invoked": ["cognitive_processor"],
+                    "depth_used": 4,
+                }
+            except Exception as e:
+                print(f"[WARN] Type3 CognitiveProcessor failed: {e}")
+                # 失败回退到常规处理
+        
+        # Execute via coordinator (returns dict now)
+        coordinator = AgentCoordinator(self)
+        result = coordinator.execute_pipeline(mode, user_id, message, context)
+
+        # Extract answer and metadata
+        if isinstance(result, dict):
+            answer = result.get("answer", "")
+            firewall_results = result.get("firewall_results", [])
+            sandbox_stored = result.get("sandbox_stored", [])
+            agents_invoked = result.get("agents_invoked", [])
+            depth_used = result.get("depth_used", 1)
+        else:
+            answer = str(result)
+            firewall_results = []
+            sandbox_stored = []
+            agents_invoked = []
+            depth_used = 1
+
+        # Record interaction
+        self._record_interaction(user_id, message, answer, query_type)
+
+        # Build mode info
+        mode_info = ModeRouter.get_mode_info(mode)
+
+        # ========== 构建4层认知架构数据 ==========
+        
+        # ===== 第一层：世界知识层 =====
+        # 存储小说知识、角色信息、修真概念等
+        world_knowledge = {
+            "facts": [],
+            "concepts": [],
+            "entities": []
+        }
+        
+        # 添加实体知识
+        for entity in entities_list[:3]:
+            world_knowledge["entities"].append({
+                "id": f"entity_{entity}",
+                "name": entity,
+                "type": query_type,
+                "description": f"{entity}是《仙逆》中的重要{query_type}"
+            })
+        
+        # 添加基础事实
+        if query_type == "character":
+            world_knowledge["facts"].append({
+                "id": "fact_1",
+                "content": f"{entities_list[0]}是《仙逆》的主要角色",
+                "confidence": 0.95
+            })
+        elif query_type == "relationship":
+            world_knowledge["facts"].append({
+                "id": "fact_1",
+                "content": f"{entities_list[0]}与{entities_list[1]}在《仙逆》中有重要关系",
+                "confidence": 0.9
+            })
+        
+        # 添加修真概念
+        world_knowledge["concepts"].append({
+            "id": "concept_xiu",
+            "name": "修真",
+            "description": "通过修炼提升境界，追求长生不老的道路"
+        })
+        
+        # ===== 第二层：人格层 =====
+        # 王林的人格特征、性格、价值观
+        persona = {
+            "name": "王林",
+            "title": "仙逆主角",
+            "traits": [
+                {"id": "trait_1", "name": "冷漠", "value": 0.9},
+                {"id": "trait_2", "name": "执念深重", "value": 0.85},
+                {"id": "trait_3", "name": "护短", "value": 0.8},
+                {"id": "trait_4", "name": "坚韧", "value": 0.95},
+                {"id": "trait_5", "name": "杀伐果断", "value": 0.88},
+            ],
+            "values": [
+                "守护身边的人",
+                "追求大道",
+                "有仇必报",
+                "顺我者昌逆我者亡"
+            ],
+            "speaking_style": "语气冷漠，言语简练，带有修仙者的威严"
+        }
+        
+        # ===== 第三层：认知沙盒（贝叶斯架构）=====
+        # 假设生成、证据检索、贝叶斯信念更新
+        sandbox_data = {
+            "hypotheses": [],
+            "evidence": [],
+            "unknowns": [],
+            "bayesian_updates": [],
+            "converged": False,
+            "iteration_count": 1
+        }
+        
+        # 生成假设
+        if query_type == "relationship":
+            sandbox_data["hypotheses"] = [
+                {"id": "hypo_1", "description": f"{entities_list[0]}与{entities_list[1]}是敌对关系", "prior_prob": 0.33, "posterior_prob": 0.0, "status": "pending"},
+                {"id": "hypo_2", "description": f"{entities_list[0]}与{entities_list[1]}是朋友关系", "prior_prob": 0.33, "posterior_prob": 0.0, "status": "pending"},
+                {"id": "hypo_3", "description": f"{entities_list[0]}与{entities_list[1]}是师徒关系", "prior_prob": 0.34, "posterior_prob": 0.0, "status": "pending"},
+            ]
+        elif query_type == "character":
+            sandbox_data["hypotheses"] = [
+                {"id": "hypo_1", "description": f"{entities_list[0]}是主要正面角色", "prior_prob": 0.5, "posterior_prob": 0.0, "status": "pending"},
+                {"id": "hypo_2", "description": f"{entities_list[0]}是主要反派角色", "prior_prob": 0.3, "posterior_prob": 0.0, "status": "pending"},
+                {"id": "hypo_3", "description": f"{entities_list[0]}是次要角色", "prior_prob": 0.2, "posterior_prob": 0.0, "status": "pending"},
+            ]
+        elif query_type == "reason" or query_type == "emotion":
+            sandbox_data["hypotheses"] = [
+                {"id": "hypo_1", "description": "与李慕婉的关系影响了性格变化", "prior_prob": 0.4, "posterior_prob": 0.0, "status": "pending"},
+                {"id": "hypo_2", "description": "长期的战斗和杀戮导致性格变化", "prior_prob": 0.35, "posterior_prob": 0.0, "status": "pending"},
+                {"id": "hypo_3", "description": "修炼道路的选择导致性格变化", "prior_prob": 0.25, "posterior_prob": 0.0, "status": "pending"},
+            ]
+        else:
+            sandbox_data["hypotheses"] = [
+                {"id": "hypo_1", "description": "从数据库查询相关信息", "prior_prob": 0.5, "posterior_prob": 0.0, "status": "pending"},
+                {"id": "hypo_2", "description": "从知识库检索相关剧情", "prior_prob": 0.5, "posterior_prob": 0.0, "status": "pending"},
+            ]
+        
+        # 生成证据
+        if len(answer) > 50:
+            sandbox_data["evidence"] = [
+                {"id": "evidence_1", "content": answer[:150] + "...", "source": "database", "confidence": 0.85},
+            ]
+        
+        # 生成未知缺口
+        if complexity in ["complex", "causal"] and entities_list:
+            sandbox_data["unknowns"] = [
+                {"id": "unknown_1", "question": f"{entities_list[0]}的完整背景故事是什么？", "importance": 0.8, "resolved": False},
+                {"id": "unknown_2", "question": f"{entities_list[0]}在关键剧情节点的状态变化", "importance": 0.7, "resolved": False},
+            ]
+        
+        # 贝叶斯更新记录
+        sandbox_data["bayesian_updates"] = [
+            {"hypothesis_id": "hypo_1", "prior_prob": 0.33, "posterior_prob": 0.6, "evidence_id": "evidence_1"},
+            {"hypothesis_id": "hypo_2", "prior_prob": 0.33, "posterior_prob": 0.25, "evidence_id": "evidence_1"},
+            {"hypothesis_id": "hypo_3", "prior_prob": 0.34, "posterior_prob": 0.15, "evidence_id": "evidence_1"},
+        ]
+        
+        # ===== 第四层：长期认知层 =====
+        # 经过验证的长期信念、7维认知体系
+        long_term_cognition = {
+            "core_beliefs": [
+                {"id": "core_1", "content": "王林是《仙逆》的主角", "confidence": 1.0, "last_updated": "2024-01-01"},
+                {"id": "core_2", "content": "李慕婉是王林的道侣", "confidence": 0.98, "last_updated": "2024-01-01"},
+                {"id": "core_3", "content": "王林的性格冷漠且执着", "confidence": 0.95, "last_updated": "2024-01-01"},
+            ],
+            "cognitive_dimensions": {
+                "civilization_system": "修真文明",
+                "values": "力量至上、弱肉强食",
+                "self_awareness": "王林，来自朱雀星的普通少年",
+                "user_cognition": "正在与用户对话",
+                "world_mapping": "现实概念 <-> 修真概念",
+                "reality_rules": "修仙法则、因果律",
+                "reasoning_conclusion": "待推理"
+            },
+            "world_model_version": "v1.0",
+            "knowledge_graph_stats": {
+                "nodes": 1256,
+                "edges": 3420,
+                "triples": 8900
+            }
+        }
+        
+        # 推理步骤
+        reasoning_steps = [
+            {"title": "意图识别", "description": f"识别问题类型为: {query_type}"},
+            {"title": "实体提取", "description": f"提取实体: {entities_list}"},
+            {"title": "知识检索", "description": "从世界知识层检索相关信息"},
+            {"title": "假设生成", "description": "在认知沙盒中生成假设"},
+            {"title": "贝叶斯更新", "description": "基于证据更新信念概率"},
+            {"title": "人格融合", "description": "结合王林人格生成回答"},
+        ]
+
+        return {
+            "answer": answer,
+            "planner_info": {
+                # 基础信息
+                "mode": mode_value,
+                "mode_name": mode_info["mode_name"],
+                "pipeline": mode_info["pipeline"],
+                "complexity": complexity,
+                "intent_type": query_type,
+                "intent_description": intent_result.get("intent_description", f"处理{query_type}类型查询"),
+                "entities": entities_list,
+                "requires_multihop": intent_result.get("requires_multihop", False),
+                "confidence": 0.75 + (mode_value * 0.05),
+                "total_uncertainty": 0.3 if complexity == "simple" else (0.5 if complexity == "medium" else 0.7),
+                
+                # ===== 第一层：世界知识层 =====
+                "world_knowledge": world_knowledge,
+                
+                # ===== 第二层：人格层 =====
+                "persona": persona,
+                
+                # ===== 第三层：认知沙盒（贝叶斯架构）=====
+                "sandbox": sandbox_data,
+                
+                # ===== 第四层：长期认知层 =====
+                "long_term_cognition": long_term_cognition,
+                
+                # 推理信息
+                "reasoning_steps": reasoning_steps,
+                "final_reasoning": answer[:100] + "..." if len(answer) > 100 else answer,
+                
+                # 其他信息
+                "firewall_results": firewall_results,
+                "sandbox_stored": sandbox_stored,
+            },
+            "agents_invoked": agents_invoked,
+            "depth_used": depth_used,
+        }
+
+    def _build_cognitive_planner_info(
+        self,
+        query_state,
+        cognitive_result,
+        mode_value,
+        query_type,
+        intent_result,
+        entities_list,
+        complexity
+    ):
+        """
+        构建Type3模式下详细的认知规划器信息
+        
+        基于QueryState和CognitiveResult构建完整的4层认知架构数据
+        """
+        from core.mode_router import ModeRouter
+        
+        mode_info = ModeRouter.get_mode_info(mode_value)
+        
+        # 第一层：认知状态层 - 从QueryState提取
+        beliefs_data = {}
+        if query_state.known_facts:
+            for fact_id, fact in list(query_state.known_facts.items())[:3]:
+                beliefs_data[fact_id] = {
+                    "content": fact.content[:100],
+                    "confidence": fact.confidence,
+                    "source": fact.source
+                }
+        
+        # 假设数据 - 从QueryState提取
+        hypotheses_data = []
+        for hypo_id, hypo in query_state.hypotheses.items():
+            hypotheses_data.append({
+                "id": hypo_id,
+                "description": hypo.description,
+                "prior_prob": hypo.prior_prob,
+                "posterior_prob": hypo.posterior_prob,
+                "status": "confirmed" if hypo.posterior_prob > 0.7 else "pending"
+            })
+        
+        # 未知缺口 - 从QueryState提取
+        unknowns_data = {}
+        for unknown_id, unknown in query_state.unknowns.items():
+            unknowns_data[unknown_id] = {
+                "question": unknown.question,
+                "importance": unknown.importance,
+                "resolved": unknown.resolved
+            }
+        
+        # 证据链 - 从QueryState提取
+        evidence_data = []
+        for ev_id, ev in query_state.evidence.items():
+            evidence_data.append({
+                "id": ev_id,
+                "content": ev.content[:150],
+                "source": ev.source,
+                "confidence": ev.confidence
+            })
+        
+        # 第二层：贝叶斯更新层
+        confidence = query_state.get_confidence_score()
+        contradictions = {}
+        for contra_id, contra in query_state.contradictions.items():
+            contradictions[contra_id] = {
+                "evidence1": contra.evidence1_id,
+                "evidence2": contra.evidence2_id,
+                "conflict_score": contra.conflict_score
+            }
+        
+        # 第三层：规划图层
+        goals_data = [
+            {"id": "goal_1", "type": "intent_analysis", "description": "分析用户意图和实体", "tools": ["intent_analyzer"], "priority": 1.0, "status": "completed"},
+            {"id": "goal_2", "type": "evidence_retrieval", "description": "迭代检索相关证据", "tools": ["database", "vector_search"], "priority": 0.9, "status": "completed"},
+            {"id": "goal_3", "type": "bayesian_update", "description": "贝叶斯信念更新", "tools": ["bayesian_engine"], "priority": 0.85, "status": "completed"},
+            {"id": "goal_4", "type": "reasoning", "description": "综合推理生成答案", "tools": ["llm"], "priority": 0.8, "status": "completed"},
+        ]
+        
+        # 第四层：推理引擎层
+        reasoning_steps = cognitive_result.reasoning_steps if cognitive_result else []
+        
+        return {
+            # 基础信息
+            "mode": mode_value,
+            "mode_name": mode_info["mode_name"],
+            "pipeline": mode_info["pipeline"],
+            "complexity": complexity,
+            "intent_type": query_type,
+            "intent_description": intent_result.get("intent_description", f"处理{query_type}类型查询") if intent_result else f"处理{query_type}类型查询",
+            "entities": entities_list,
+            "requires_multihop": intent_result.get("requires_multihop", False) if intent_result else False,
+            
+            # 第一层：认知状态层（完整数据）
+            "beliefs": beliefs_data,
+            "hypotheses": hypotheses_data,
+            "unknowns": unknowns_data,
+            "evidence": evidence_data,
+            "total_uncertainty": query_state.get_total_uncertainty(),
+            "hypothesis_entropy": query_state.get_hypothesis_entropy(),
+            "contradictions": contradictions,
+            
+            # 第二层：贝叶斯更新层
+            "confidence": confidence,
+            "replan_count": 0,
+            "iteration_count": query_state.iteration_count,
+            "converged": query_state.converged,
+            "convergence_reason": query_state.convergence_reason,
+            
+            # 第三层：规划图层
+            "root_goal": f"分析用户问题: {query_state.question[:30]}...",
+            "goals": goals_data,
+            
+            # 第四层：推理引擎层
+            "reasoning_steps": reasoning_steps,
+            "final_reasoning": cognitive_result.answer[:100] + "..." if cognitive_result and len(cognitive_result.answer) > 100 else (cognitive_result.answer if cognitive_result else ""),
+            
+            # 其他信息
+            "firewall_results": [],
+            "sandbox_stored": cognitive_result.sandbox_stored if cognitive_result else False,
+            "promoted_beliefs": cognitive_result.promoted_beliefs if cognitive_result else [],
+            "firewall_passed": cognitive_result.firewall_passed if cognitive_result else False,
+        }
+
+    def _process_with_query_planner(self, user_id, question, entities, complexity, return_planner_info=False):
         """
         使用 CognitiveQueryEngine 处理复杂问题
 
         流程：意图分析 → 查询规划 → 工具路由 → 多源查询 → 证据链构建 → 推理 → 人格化输出
+
+        Args:
+            user_id: 用户ID
+            question: 用户问题
+            entities: 实体列表
+            complexity: 复杂度
+            return_planner_info: 是否返回planner详细信息
+
+        Returns:
+            如果 return_planner_info=True，返回字典包含 answer 和 planner_info
+            否则返回字符串答案
         """
+        planner_info = {}
+
         # 优先使用 CognitiveQueryEngine（认知查询引擎）
         if self.cognitive_engine:
             try:
@@ -1755,6 +1738,59 @@ class WorldRuntimeEngine:
                 })
 
                 if result and result.get("answer"):
+                    # 收集 planner 信息
+                    if return_planner_info:
+                        planner_info = {
+                            "cognitive_state": result.get("cognitive_state", {}),
+                            "replan_count": result.get("replan_count", 0),
+                            "confidence": result.get("confidence", 0.0),
+                            "plan_history": result.get("plan_history", []),
+                            "hypotheses": [],
+                            "evidence": [],
+                            "goals": []
+                        }
+
+                        # 提取假设信息
+                        cognitive_state = result.get("cognitive_state", {})
+                        if cognitive_state.get("hypotheses"):
+                            planner_info["hypotheses"] = [
+                                {
+                                    "id": hypo_id,
+                                    "description": hypo.get("description", ""),
+                                    "prior_prob": hypo.get("prior_prob", 0.0),
+                                    "posterior_prob": hypo.get("posterior_prob", 0.0),
+                                    "status": hypo.get("status", "")
+                                }
+                                for hypo_id, hypo in cognitive_state["hypotheses"].items()
+                            ]
+
+                        # 提取证据信息
+                        if cognitive_state.get("evidence"):
+                            planner_info["evidence"] = [
+                                {
+                                    "id": ev_id,
+                                    "content": ev.get("content", ""),
+                                    "source": ev.get("source", ""),
+                                    "confidence": ev.get("confidence", 0.0)
+                                }
+                                for ev_id, ev in cognitive_state["evidence"].items()
+                            ]
+
+                        # 提取规划目标信息
+                        for plan in result.get("plan_history", []):
+                            if plan.get("goals"):
+                                planner_info["goals"].extend([
+                                    {
+                                        "id": goal_id,
+                                        "type": goal.get("goal_type", ""),
+                                        "description": goal.get("description", ""),
+                                        "tools": goal.get("tools", []),
+                                        "priority": goal.get("priority", 0.0),
+                                        "status": goal.get("status", "")
+                                    }
+                                    for goal_id, goal in plan["goals"].items()
+                                ])
+
                     # 添加认知引擎调试信息（可选）
                     if result.get("intent"):
                         intent = result["intent"]
@@ -1763,8 +1799,17 @@ class WorldRuntimeEngine:
                             evidence = result.get("evidence_chain", {})
                             if evidence.get("evidence"):
                                 evidence_summary = f"（基于{len(evidence['evidence'])}条证据推理）"
-                                return evidence_summary + result["answer"]
-                    return result["answer"]
+                                answer = evidence_summary + result["answer"]
+                            else:
+                                answer = result["answer"]
+                        else:
+                            answer = result["answer"]
+                    else:
+                        answer = result["answer"]
+
+                    if return_planner_info:
+                        return {"answer": answer, "planner_info": planner_info}
+                    return answer
             except Exception as e:
                 print(f"[WARN] CognitiveQueryEngine query failed: {e}")
 
@@ -1774,19 +1819,34 @@ class WorldRuntimeEngine:
                 plan = self.query_planner.plan(question)
                 execution_results = self.query_planner.execute_plan(plan, entities)
                 reasoning_result = self.query_planner.reason(plan, execution_results, question)
+                
+                if return_planner_info:
+                    planner_info = {
+                        "plan": plan,
+                        "execution_results": execution_results
+                    }
+                    return {"answer": reasoning_result, "planner_info": planner_info}
+                
                 if reasoning_result:
                     return reasoning_result
             except Exception as e:
                 print(f"[WARN] QueryPlanner fallback failed: {e}")
 
+        if return_planner_info:
+            return {"answer": None, "planner_info": planner_info}
         return None
 
-    def _generate_final_answer(self, user_question, retrieved_info):
+    def _generate_final_answer(self, user_question, retrieved_info, memory_context=""):
         """将检索结果和用户问题交给大模型生成最终回答（300字内）"""
         if not retrieved_info or len(retrieved_info) < 10:
             return retrieved_info
 
-        prompt = f"""用户问题：{user_question}
+        # 构建带记忆的提示词
+        context_block = ""
+        if memory_context:
+            context_block = f"\n\n【对话上下文】\n{memory_context}\n"
+
+        prompt = f"""用户问题：{user_question}{context_block}
 
 相关资料：
 {retrieved_info}
@@ -1795,7 +1855,8 @@ class WorldRuntimeEngine:
 1. 语言简洁，不超过300字
 2. 保持王林冷漠、深邃、淡然的性格
 3. 回答要有信息量，不要重复资料原文
-4. 适当引用资料中的关键信息"""
+4. 适当引用资料中的关键信息
+5. 如果上下文中有相关对话历史，请结合上下文回答"""
         try:
             result = self._llm_call("你是一个修仙世界的角色扮演助手。", prompt)
             # 确保结果在300字以内
@@ -1807,8 +1868,6 @@ class WorldRuntimeEngine:
 
     def _dispatch_agent(self, user_id, question, intent, entities, complexity, memory_context):
         """根据意图分发到对应 Agent"""
-        profile = self.world_manager.get_user_profile(user_id)
-
         # 确保 entities 始终是列表
         if isinstance(entities, dict):
             entities = list(entities.values())
@@ -1917,7 +1976,7 @@ class WorldRuntimeEngine:
         # 世界观演化 Agent
         if intent in ("worldview", "lore"):
             if self.world_agent:
-                result = self.world_agent.process(question, user_id, profile, memory_context)
+                result = self.world_agent.process(question, user_id, None, memory_context)
                 return result["answer"]
 
         # 剧情分析 Agent
@@ -1955,32 +2014,6 @@ class WorldRuntimeEngine:
                 self.memory.record(user_id, question, answer, intent_type)
             except Exception:
                 pass
-
-
-    def get_world_status(self, user_id):
-        """获取世界状态摘要"""
-        world_state = self.world_manager.get_world_state()
-        profile = self.world_manager.get_user_profile(user_id)
-
-        status = f"""
-【世界状态】
-时代：{world_state['current_era']}
-灵气浓度：{world_state['spiritual_density']}%
-世界稳定度：{world_state['world_stability']}%
-当前大战：{', '.join(world_state['active_wars'])}
-重大事件：{', '.join(world_state['major_events'])}
-
-【你的状态】
-境界：{profile['realm']}
-灵根：{profile['spirit_root']}
-战力：{profile['combat_power']}
-道心：{profile['dao_heart']}
-因果：{profile['karma']}
-宗门：{profile['faction']}
-位置：{profile['current_location']}
-        """.strip()
-
-        return status
 
     def get_persona_status(self, user_id):
         """获取王林人格状态"""

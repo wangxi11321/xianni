@@ -123,7 +123,7 @@ def classify_intent(question, conversation_history=None, llm_callback=None):
 问题：{question}
 {history_line}"""
 
-    from agents import call_llm_json
+    from src.agents import call_llm_json
     result = call_llm_json(INTENT_CLASSIFY_SYSTEM, prompt, temperature=0.1)
 
     return {
@@ -148,19 +148,84 @@ KNOWN_CHARACTERS = [
 ]
 
 
+# ==================== LLM 实体提取（增强版） ====================
+
+def extract_entities_llm(question, llm_callback=None):
+    """使用 LLM 动态提取实体（增强版，备用）"""
+    if not llm_callback:
+        return extract_entities(question)
+
+    prompt = f"""从以下问题中提取所有实体，返回 JSON 数组格式。
+
+问题：{question}
+
+实体类型包括：角色、法宝、功法、地点、境界、事件
+
+返回格式示例：
+["王林", "天逆珠", "元婴"]
+
+只返回 JSON 数组，不要其他文字。"""
+
+    try:
+        result = llm_callback("你是一个实体提取专家", prompt)
+        # 清理结果
+        result = result.strip()
+        if "```json" in result:
+            result = result.split("```json")[1].split("```")[0]
+        elif "```" in result:
+            result = result.split("```")[1].split("```")[0]
+        import json
+        entities = json.loads(result.strip())
+        return entities if isinstance(entities, list) else []
+    except (json.JSONDecodeError, Exception) as e:
+        print(f"[WARN] LLM 实体提取失败: {e}")
+        return extract_entities(question)
+
+
 def extract_entities(question):
-    """从问题中提取已知实体"""
+    """从问题中提取已知实体（快速版：正则+词典）"""
     entities = []
+
+    # 1. 已知角色名匹配
     for name in KNOWN_CHARACTERS:
         if name in question:
             entities.append(name)
-    return entities
+
+    # 2. 地点/区域匹配
+    location_patterns = [
+        r'赵国', r'朱雀星', r'罗天星域', r'仙罡大陆', r'云海星域',
+        r'修魔海', r'天逆珠空间', r'封界大阵', r'联盟星域',
+        r'青灵星', r'天牛洲', r'朱雀星域'
+    ]
+    for pattern in location_patterns:
+        if pattern in question and pattern not in entities:
+            entities.append(pattern)
+
+    # 3. 境界/修为匹配
+    realm_patterns = [
+        r'凝气', r'筑基', r'结丹', r'元婴', r'化神', r'婴变',
+        r'问鼎', r'踏天', r'大乘', r'阴虚', r'阳实'
+    ]
+    for pattern in realm_patterns:
+        if pattern in question and pattern not in entities:
+            entities.append(pattern)
+
+    # 4. 法宝匹配
+    artifact_patterns = [
+        r'天逆珠', r'定界罗盘', r'因果鞭', r'封界大阵',
+        r'雷诀', r'杀戮剑意', r'因果剑', r'古神之力'
+    ]
+    for pattern in artifact_patterns:
+        if pattern in question and pattern not in entities:
+            entities.append(pattern)
+
+    return list(set(entities))  # 去重
 
 
-# ==================== 向量检索 ====================
+# ==================== 向量检索（增强版） ====================
 
 class VectorRetriever:
-    """Milvus 向量检索"""
+    """Milvus 向量检索（增强版：多查询+多域）"""
 
     def __init__(self, milvus_uri=MILVUS_URI, collection_name=COLLECTION_NAME):
         self.collection_name = collection_name
@@ -169,37 +234,103 @@ class VectorRetriever:
     def _get_client(self):
         return MilvusClient(uri=self.milvus_uri)
 
-    def search(self, query, top_k=5, expr=None):
-        """向量检索（兼容 pymilvus 3.0）"""
+    def _build_queries(self, question, entities):
+        """构建多个检索查询（不同角度）"""
+        queries = []
+
+        # 1. 原始问题
+        queries.append(question)
+
+        # 2. 如果有实体，用实体作为中心词
+        for entity in entities[:3]:
+            queries.append(f"{entity}相关剧情")
+            queries.append(f"{entity}的详细信息")
+
+        # 3. 抽象化查询（捕捉语义相似）
+        if len(entities) >= 1:
+            queries.append(f"{entities[0]}发生的事件")
+
+        # 去重但保留顺序，原始问题始终排第一
+        seen = {queries[0]}
+        deduped = [queries[0]]
+        for q in queries[1:]:
+            if q not in seen:
+                seen.add(q)
+                deduped.append(q)
+        return deduped[:4]  # 最多4个查询
+
+    def search(self, query, top_k=5, expr=None, entities=None):
+        """向量检索（增强版：多查询+去重）"""
         client = self._get_client()
         try:
             client.load_collection(self.collection_name)
-            embedding = get_embedding(query)
 
-            params = {
-                "collection_name": self.collection_name,
-                "data": [embedding],
-                "anns_field": "chunk_dense",
-                "search_params": {"metric_type": "COSINE", "params": {"ef": 100}},
-                "limit": top_k,
-                "output_fields": ["chunk_text", "chapter", "filename"],
-            }
-            if expr:
-                params["filter"] = expr
+            # 如果有实体，构建多查询
+            if entities:
+                all_results = []
+                queries = self._build_queries(query, entities)
 
-            results = client.search(**params)
+                for q in queries:
+                    try:
+                        embedding = get_embedding(q)
+                        params = {
+                            "collection_name": self.collection_name,
+                            "data": [embedding],
+                            "anns_field": "chunk_dense",
+                            "search_params": {"metric_type": "COSINE", "params": {"ef": 128}},
+                            "limit": top_k,
+                            "output_fields": ["chunk_text", "chapter", "filename"],
+                        }
+                        if expr:
+                            params["filter"] = expr
 
-            contexts = []
-            for hits in results:
-                for hit in hits:
-                    contexts.append({
-                        "text": hit.get("entity", {}).get("chunk_text", ""),
-                        "chapter": hit.get("entity", {}).get("chapter", ""),
-                        "filename": hit.get("entity", {}).get("filename", ""),
-                        "distance": hit.get("distance", 0),
-                        "source": "vector"
-                    })
-            return contexts
+                        results = client.search(**params)
+                        for hits in results:
+                            for hit in hits:
+                                all_results.append({
+                                    "text": hit.get("entity", {}).get("chunk_text", ""),
+                                    "chapter": hit.get("entity", {}).get("chapter", ""),
+                                    "filename": hit.get("entity", {}).get("filename", ""),
+                                    "distance": hit.get("distance", 0),
+                                    "source": "vector"
+                                })
+                    except Exception as e:
+                        print(f"[WARN] Query failed: {q}, error: {e}")
+                        continue
+
+                # 去重（按文本相似）
+                all_results = _deduplicate_contexts(all_results, threshold=0.85)
+
+                # 按距离排序并限制数量
+                all_results.sort(key=lambda x: x.get("distance", 0), reverse=True)
+                return all_results[:top_k]
+            else:
+                # 无实体，单查询
+                embedding = get_embedding(query)
+                params = {
+                    "collection_name": self.collection_name,
+                    "data": [embedding],
+                    "anns_field": "chunk_dense",
+                    "search_params": {"metric_type": "COSINE", "params": {"ef": 128}},
+                    "limit": top_k,
+                    "output_fields": ["chunk_text", "chapter", "filename"],
+                }
+                if expr:
+                    params["filter"] = expr
+
+                results = client.search(**params)
+
+                contexts = []
+                for hits in results:
+                    for hit in hits:
+                        contexts.append({
+                            "text": hit.get("entity", {}).get("chunk_text", ""),
+                            "chapter": hit.get("entity", {}).get("chapter", ""),
+                            "filename": hit.get("entity", {}).get("filename", ""),
+                            "distance": hit.get("distance", 0),
+                            "source": "vector"
+                        })
+                return contexts
         finally:
             try:
                 client.close()
@@ -207,28 +338,29 @@ class VectorRetriever:
                 pass
 
 
-# ==================== SQL 检索 ====================
+# ==================== SQL 检索（增强版） ====================
 
 class SQLRetriever:
-    """MySQL 结构化数据检索"""
+    """MySQL 结构化数据检索（增强版：多表检索）"""
 
     def __init__(self, db_connector=None):
         self.db = db_connector
 
-    def search(self, question, entities, top_k=3):
-        """基于实体从 MySQL 检索"""
+    def search(self, question, entities, top_k=5):
+        """基于实体从 MySQL 多表检索"""
         if not self.db:
             return []
 
         results = []
 
-        # 角色查询
         for entity in entities:
+            # 1. 角色查询
             char_info = self.db.query_character(entity)
             if char_info:
                 results.append({
                     "text": (
-                        f"角色：{char_info.get('name', '')}\n"
+                        f"【角色信息】\n"
+                        f"姓名：{char_info.get('name', '')}\n"
                         f"别名：{char_info.get('alias', '')}\n"
                         f"与王林关系：{char_info.get('relation_to_wanglin', '')}\n"
                         f"种族：{char_info.get('race', '')}\n"
@@ -237,40 +369,178 @@ class SQLRetriever:
                     ),
                     "chapter": "",
                     "distance": 1.0,
-                    "source": "sql",
+                    "source": "sql_character",
                     "entity": char_info
                 })
 
+            # 2. 战斗记录查询
+            char_id = char_info.get("id") if char_info else None
+            if char_id:
+                # 作为攻击者的战斗
+                combat_as_attacker = self.db.query_combat(attacker_id=char_id) or []
+                for combat in combat_as_attacker[:2]:
+                    results.append({
+                        "text": (
+                            f"【战斗记录】\n"
+                            f"{combat.get('attacker_name', '')} vs {combat.get('defender_name', '')}\n"
+                            f"结果：{combat.get('result', '')}\n"
+                            f"章节：{combat.get('chapter', '')}\n"
+                            f"描述：{combat.get('description', '')}"
+                        ),
+                        "chapter": combat.get('chapter', ''),
+                        "distance": 0.9,
+                        "source": "sql_combat",
+                        "entity": combat
+                    })
+
+                # 境界历史查询
+                realm_history = self.db.query_realm_history(char_id) or []
+                for realm in realm_history[:2]:
+                    results.append({
+                        "text": (
+                            f"【境界历程】\n"
+                            f"角色：{entity}\n"
+                            f"境界：{realm.get('realm_name', '')}\n"
+                            f"开始章节：{realm.get('start_chapter', '')}\n"
+                            f"结束章节：{realm.get('end_chapter', '')}"
+                        ),
+                        "chapter": realm.get('start_chapter', ''),
+                        "distance": 0.85,
+                        "source": "sql_realm",
+                        "entity": realm
+                    })
+
+            # 3. 法宝查询
+            artifact = self.db.query_artifact(entity)
+            if artifact:
+                results.append({
+                    "text": (
+                        f"【法宝信息】\n"
+                        f"名称：{artifact.get('name', '')}\n"
+                        f"等级：{artifact.get('level', '')}\n"
+                        f"描述：{artifact.get('description', '')}\n"
+                        f"所有者：{artifact.get('owner', '')}"
+                    ),
+                    "chapter": "",
+                    "distance": 0.9,
+                    "source": "sql_artifact",
+                    "entity": artifact
+                })
+
+            # 4. 功法查询
+            skills = self.db.query_skill(entity)
+            if skills and isinstance(skills, list):
+                for skill in skills[:3]:  # 最多取3条
+                    results.append({
+                        "text": (
+                            f"【功法信息】\n"
+                            f"名称：{skill.get('name', '')}\n"
+                            f"类型：{skill.get('type', '')}\n"
+                            f"描述：{skill.get('description', '')}\n"
+                            f"掌握者：{skill.get('master', '')}"
+                        ),
+                        "chapter": "",
+                        "distance": 0.9,
+                        "source": "sql_skill",
+                        "entity": skill
+                    })
+
+        # 不在这里截断，交给编排器统一去重+重排后再限制数量
         return results
 
 
-# ==================== Reranking ====================
+# ==================== Reranking（增强版） ====================
 
 def metadata_rerank(contexts, question, intent_type):
-    """基于元数据的轻量 rerank"""
-    # 提取问题中的章节线索
-    chapter_keywords = _extract_chapter_keywords(question)
+    """基于多信号融合的增强 rerank"""
+    if not contexts:
+        return contexts
+
+    # 提取问题中的关键词信号
+    question_keywords = _extract_question_keywords(question)
+    chapter_hint = _extract_chapter_keywords(question)
+
+    # 来源优先级
+    source_priority = {
+        "sql_character": 1.2,  # SQL结构化数据优先
+        "sql_combat": 1.15,
+        "sql_realm": 1.1,
+        "sql_artifact": 1.1,
+        "sql_skill": 1.1,
+        "vector": 1.0,
+        "graph": 0.95
+    }
+
+    # 文本长度偏好（适中最好）
+    def length_score(text):
+        length = len(text)
+        if 100 < length < 500:
+            return 1.1
+        elif 50 < length < 800:
+            return 1.0
+        else:
+            return 0.9
 
     for ctx in contexts:
+        score = ctx.get("distance", 0.5)
+        boost = 1.0
+
+        # 1. 来源优先级
+        source = ctx.get("source", "vector")
+        boost *= source_priority.get(source, 1.0)
+
+        # 2. 章节匹配
         chapter = ctx.get("chapter", "")
-        score_boost = 1.0
+        if chapter_hint and chapter_hint in chapter:
+            boost *= 1.4
 
-        # 章节关键词匹配加分
-        if chapter_keywords and chapter_keywords in chapter:
-            score_boost *= 1.3
+        # 3. 关键词命中
+        text = ctx.get("text", "")
+        keyword_hits = sum(1 for kw in question_keywords if kw in text)
+        if keyword_hits > 0:
+            boost *= (1.0 + 0.1 * min(keyword_hits, 3))
 
-        # 同章节多个 chunk 互相加分
-        same_chapter = sum(
-            1 for c in contexts if c.get("chapter") == chapter and c.get("chapter")
-        )
-        if same_chapter > 1:
-            score_boost *= (1.0 + 0.05 * same_chapter)
+        # 4. 文本长度
+        boost *= length_score(text)
 
-        ctx["rerank_score"] = ctx["distance"] * score_boost
+        # 5. 不再重复加分，source_priority 已覆盖
+        # （之前 source.startswith("sql_") 的 boost *= 1.15 已移除，避免双重放大）
+
+        ctx["rerank_score"] = score * boost
 
     # 按 rerank 分数排序
     contexts.sort(key=lambda x: x.get("rerank_score", x.get("distance", 0)), reverse=True)
     return contexts
+
+
+def _extract_question_keywords(question):
+    """从问题中提取关键词"""
+    keywords = []
+
+    # 角色名
+    for name in KNOWN_CHARACTERS:
+        if name in question:
+            keywords.append(name)
+
+    # 地点
+    locations = ['赵国', '朱雀星', '罗天星域', '仙罡大陆', '云海星域', '修魔海']
+    for loc in locations:
+        if loc in question:
+            keywords.append(loc)
+
+    # 境界
+    realms = ['凝气', '筑基', '结丹', '元婴', '化神', '婴变', '问鼎', '踏天']
+    for realm in realms:
+        if realm in question:
+            keywords.append(realm)
+
+    # 问题词
+    question_words = ['为什么', '如何', '什么时候', '哪里', '谁', '什么']
+    for qw in question_words:
+        if qw in question:
+            keywords.append(qw)
+
+    return list(set(keywords))
 
 
 def _extract_chapter_keywords(question):
@@ -352,6 +622,8 @@ def _order_by_chapter(contexts):
     """按章节号排序（叙事顺序）"""
     def chapter_key(ctx):
         chapter = ctx.get("chapter", "")
+        if not isinstance(chapter, str):
+            chapter = str(chapter) if chapter else ""
         match = re.search(r'第(\d+)章', chapter)
         if match:
             return int(match.group(1))
@@ -420,17 +692,14 @@ class RetrieverOrchestrator:
             all_contexts.extend(sql_results)
 
         if "vector" in config["sources"]:
-            # 如果有实体，用实体增强检索
+            # 使用增强的向量检索（多查询+实体感知）
             try:
-                if entities:
-                    for entity in entities:
-                        vector_results = self.vector.search(
-                            f"{entity} {question}", top_k=config["top_k"]
-                        )
-                        all_contexts.extend(vector_results)
-                else:
-                    vector_results = self.vector.search(question, top_k=config["top_k"])
-                    all_contexts.extend(vector_results)
+                vector_results = self.vector.search(
+                    question,
+                    top_k=config["top_k"],
+                    entities=entities if entities else None
+                )
+                all_contexts.extend(vector_results)
             except Exception as e:
                 # Milvus不可用时降级，不影响整体查询
                 print(f"[WARN] Vector检索不可用: {e}")
